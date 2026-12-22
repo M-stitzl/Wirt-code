@@ -65,7 +65,7 @@ function SuggestionList({ items, selected, onPick }: { items: Suggestion[]; sele
 
 function StockName({ symbol }: { symbol: string }) {
   const profile = useProfile(symbol);
-  return <>{profile.status === "ready" ? `${profile.data.name.toUpperCase()} (${symbol})` : symbol}</>;
+  return <>{profile.status === "ready" ? `${profile.data.name} (${symbol})` : symbol}</>;
 }
 
 function AssetHeader({ symbol, live, zone, name }: { symbol: string; live?: Quote; zone: Zone; name?: string }) {
@@ -73,9 +73,8 @@ function AssetHeader({ symbol, live, zone, name }: { symbol: string; live?: Quot
   const currency = currencyOf(symbol);
   return (
     <header>
-      <span className="mono" aria-hidden="true">{symbol[0]}</span>
       <div>
-        <h1>{name ? `${name.toUpperCase()} (${symbol})` : isCrypto(symbol) ? symbol : <StockName symbol={symbol} />}</h1>
+        <h1>{name ? `${name} (${symbol})` : isCrypto(symbol) ? symbol : <StockName symbol={symbol} />}</h1>
         <div className="quote n">
           <strong>{quote ? money(quote.price, currency) : "–"}</strong>
           {quote && (
@@ -88,7 +87,10 @@ function AssetHeader({ symbol, live, zone, name }: { symbol: string; live?: Quot
       </div>
       <div className="source">
         {quote ? (
-          <>Source: <b>{sourceName(quote.source)}</b>{quote.delayed && " (delayed)"}<br /> As of {stamp(quote.asOf, zone)}</>
+          <>
+            <span>Source <b>{sourceName(quote.source)}</b>{quote.delayed && ", delayed"}</span>
+            <time dateTime={quote.asOf}>{stamp(quote.asOf, zone)}</time>
+          </>
         ) : (
           bars.error ? "No price available" : "Loading…"
         )}
@@ -110,7 +112,7 @@ function WatchRow({ symbol, live, zone, onOpen, onRemove }: { symbol: string; li
       <td className="right">{bars.result && <Sparkline bars={bars.result.data} />}</td>
       {onRemove && (
         <td className="right">
-          <button type="button" className="remove" aria-label={`Remove ${symbol}`} onClick={(e) => { e.stopPropagation(); onRemove(); }}>✕</button>
+          <button type="button" className="remove" aria-label={`Remove ${symbol}`} onClick={(e) => { e.stopPropagation(); onRemove(); }}><Icon name="close" /></button>
         </td>
       )}
     </tr>
@@ -271,7 +273,7 @@ export default function Home() {
   const newsSymbols = watchlist.filter((s) => !isCrypto(s));
 
   const watchPanel = (full: boolean) => (
-    <section className="panel">
+    <section className={full ? "panel alone" : "panel"}>
       <div className="title">
         <h2>Watchlist</h2>
         <button type="button" className="plus" aria-label="Add symbol" aria-expanded={adding} onClick={() => setAdding(!adding)}><Icon name="plus" /></button>
@@ -307,23 +309,19 @@ export default function Home() {
   return (
     <ZoneContext.Provider value={zone}>
       <header className="top">
-        <div className="logo">
-          <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-            <defs><linearGradient id="logo" x1="0" y1="1" x2="1" y2="0"><stop stopColor="#2fd37a" /><stop offset="1" stopColor="#3aa0ff" /></linearGradient></defs>
-            <path d="M2 25h7v12H2zM12 19h7v18h-7zM22 23h7v14h-7zM31 10h6v27h-6z" fill="url(#logo)" />
-            <path d="M2 19L14 9l9 7L35 2" fill="none" stroke="url(#logo)" strokeWidth="2.5" />
-          </svg>
-          <span>QUANTUM<small>TERMINAL</small></span>
-        </div>
-        <span className={`status ${isOpen ? "up" : "mute"}`}>{isOpen ? "Market Open" : "Market Closed"}</span>
-        <button type="button" className="zone n" title="Switch time zone" onClick={() => setZone(ZONE_KEYS[(ZONE_KEYS.indexOf(zone) + 1) % ZONE_KEYS.length])}>
-          {now ? now.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" }) : "--:--"} {ZONES[zone]}<Icon name="down" />
-        </button>
+        <span className="logo">Quantum Terminal</span>
+        <nav className="nav" aria-label="Main">
+          {VIEWS.map((v) => (
+            <button key={v} type="button" className={v === view ? "on" : ""} aria-current={v === view ? "page" : undefined} onClick={() => setView(v)}>
+              <Icon name={v} />{v}
+            </button>
+          ))}
+        </nav>
         <div className="search">
           <Icon name="search" />
           <input
             value={search}
-            placeholder="Search symbol..."
+            placeholder="Search symbol"
             aria-label="Search symbol"
             autoComplete="off"
             maxLength={60}
@@ -333,107 +331,101 @@ export default function Home() {
           />
           {open === "search" && items.length > 0 && <SuggestionList items={items} selected={selected} onPick={pick} />}
         </div>
+        <span className={`status ${isOpen ? "up" : "mute"}`}>{isOpen ? "Market Open" : "Market Closed"}</span>
+        <button type="button" className="zone n" title="Switch time zone" onClick={() => setZone(ZONE_KEYS[(ZONE_KEYS.indexOf(zone) + 1) % ZONE_KEYS.length])}>
+          {now ? now.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" }) : "--:--"} {ZONES[zone]}<Icon name="down" />
+        </button>
         <span className={`sample ${feed.status}`} role="status">{FEED[feed.status]}</span>
       </header>
 
-      <div className="shell">
-        <nav className="side" aria-label="Main">
-          {VIEWS.map((v) => (
-            <button key={v} type="button" className={v === view ? "on" : ""} aria-current={v === view ? "page" : undefined} onClick={() => setView(v)}>
-              <Icon name={v} />{v}
-            </button>
-          ))}
-        </nav>
+      <main className="work">
+        <div className="cmd">
+          <form autoComplete="off" onSubmit={(e) => { e.preventDefault(); run(input); }}>
+            <Icon name="prompt" />
+            <input
+              ref={commandRef}
+              value={input}
+              aria-label="Command"
+              spellCheck={false}
+              maxLength={60}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => { setInput(e.target.value); setOpen("command"); setSelected(-1); }}
+              onKeyDown={onKeyDown}
+              onBlur={() => setOpen(null)}
+            />
+            <em>Enter command</em>
+            <button type="submit" aria-label="Run command"><Icon name="arrow" /></button>
+          </form>
+          {open === "command" && items.length > 0 && <SuggestionList items={items} selected={selected} onPick={pick} />}
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
 
-        <main className="work">
-          <div className="cmd">
-            <form autoComplete="off" onSubmit={(e) => { e.preventDefault(); run(input); }}>
-              <Icon name="prompt" />
-              <input
-                ref={commandRef}
-                value={input}
-                aria-label="Command"
-                spellCheck={false}
-                maxLength={60}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => { setInput(e.target.value); setOpen("command"); setSelected(-1); }}
-                onKeyDown={onKeyDown}
-                onBlur={() => setOpen(null)}
-              />
-              <em>Enter command...</em>
-              <button type="submit" aria-label="Run command"><Icon name="arrow" /></button>
-            </form>
-            {open === "command" && items.length > 0 && <SuggestionList items={items} selected={selected} onPick={pick} />}
-            {error && <p className="error" role="alert">{error}</p>}
-          </div>
-
-          {view === "Terminal" && (
-            <>
-              <div className="mid">
-                <section className="panel asset">
-                  <AssetHeader key={company} name={demo ? demoName(symbol) : undefined} symbol={symbol} live={feed.quotes[symbol]} zone={zone} />
-                  {command === "GP" ? (
-                    <ChartPanel symbol={symbol} range={range} onRange={setRange} />
-                  ) : (
-                    <div className="body text">
-                      {command === "DES" && (isCrypto(symbol) ? NO_FILINGS : <ProfilePanel key={company} symbol={symbol} sample={sample} />)}
-                      {command === "FA" && (isCrypto(symbol) ? NO_FILINGS : <FundamentalsPanel key={company} symbol={symbol} sample={sample} />)}
-                      {command === "CN" && <News symbol={symbol} count={40} />}
-                    </div>
-                  )}
-                </section>
+        {view === "Terminal" && (
+            <div className="board">
+              <section className="panel asset lead">
+                <AssetHeader key={company} name={demo ? demoName(symbol) : undefined} symbol={symbol} live={feed.quotes[symbol]} zone={zone} />
+                {command === "GP" ? (
+                  <ChartPanel symbol={symbol} range={range} onRange={setRange} />
+                ) : (
+                  <div className="body text">
+                    {command === "DES" && (isCrypto(symbol) ? NO_FILINGS : <ProfilePanel key={company} symbol={symbol} sample={sample} />)}
+                    {command === "FA" && (isCrypto(symbol) ? NO_FILINGS : <FundamentalsPanel key={company} symbol={symbol} sample={sample} />)}
+                    {command === "CN" && <News symbol={symbol} count={40} />}
+                  </div>
+                )}
+              </section>
+              <div className="rail">
                 {watchPanel(false)}
+                <section className="panel">
+                  <div className="title"><h2>Company news</h2><button type="button" onClick={() => run(`${symbol} CN`)}>Show all</button></div>
+                  <News symbol={symbol} count={4} />
+                </section>
               </div>
               <div className="low">
                 <section className="panel">
-                  <div className="title"><Icon name="Markets" /><h2>Key fundamentals</h2></div>
+                  <div className="title"><h2>Key fundamentals</h2></div>
                   {isCrypto(symbol) ? NO_FILINGS : <KeyFigures key={company} symbol={symbol} sample={sample} />}
                 </section>
-                <section className="panel">
-                  <div className="title"><Icon name="News" /><h2>Company news</h2><button type="button" onClick={() => run(`${symbol} CN`)}>Show all →</button></div>
-                  <News symbol={symbol} count={3} />
-                </section>
                 <section className="panel insight">
-                  <div className="title"><span className="bulb"><Icon name="bulb" /></span><h2>Key insights</h2></div>
+                  <div className="title"><h2>Key insights</h2></div>
                   <InsightPanel symbol={symbol} />
                 </section>
               </div>
-            </>
-          )}
+            </div>
+        )}
 
-          {view === "Watchlist" && watchPanel(true)}
+        {view === "Watchlist" && watchPanel(true)}
 
-          {view === "Markets" && (
-            <section className="panel">
-              <div className="title"><h2>Markets</h2></div>
-              <Markets />
-            </section>
-          )}
+        {view === "Markets" && (
+          <section className="panel alone">
+            <div className="title"><h2>Markets</h2></div>
+            <Markets />
+          </section>
+        )}
 
-          {view === "News" && (
-            <section className="panel">
-              <div className="title"><h2>Watchlist news</h2></div>
-              {newsSymbols.map((s) => <News key={s} symbol={s} count={4} tagged />)}
-              {!newsSymbols.length && <p className="mute">Add stocks to your watchlist to see their news here.</p>}
-            </section>
-          )}
+        {view === "News" && (
+          <section className="panel alone">
+            <div className="title"><h2>Watchlist news</h2></div>
+            {newsSymbols.map((s) => <News key={s} symbol={s} count={4} tagged />)}
+            {!newsSymbols.length && <p className="mute">Add stocks to your watchlist to see their news here.</p>}
+          </section>
+        )}
 
-          {view === "Settings" && (
-            <section className="panel">
-              <div className="title"><h2>Settings</h2></div>
-              <label className="setting">Time zone
-                <select value={zone} onChange={(e) => setZone(e.target.value as Zone)}>{ZONE_KEYS.map((z) => <option key={z} value={z}>{ZONES[z]}</option>)}</select>
-              </label>
-              <label className="setting">Chart range
-                <select value={range} onChange={(e) => setRange(e.target.value as Range)}>{RANGE_KEYS.map((r) => <option key={r} value={r}>{RANGES[r]}</option>)}</select>
-              </label>
-              <p className="hint">
-                {demo ? "This page shows made-up sample data. Real data needs the backend, see apps/web/README.md." : "Data comes from your own backend."} Settings reset when you reload the page.
-              </p>
-            </section>
-          )}
-        </main>
-      </div>
+        {view === "Settings" && (
+          <section className="panel alone">
+            <div className="title"><h2>Settings</h2></div>
+            <label className="setting">Time zone
+              <select value={zone} onChange={(e) => setZone(e.target.value as Zone)}>{ZONE_KEYS.map((z) => <option key={z} value={z}>{ZONES[z]}</option>)}</select>
+            </label>
+            <label className="setting">Chart range
+              <select value={range} onChange={(e) => setRange(e.target.value as Range)}>{RANGE_KEYS.map((r) => <option key={r} value={r}>{RANGES[r]}</option>)}</select>
+            </label>
+            <p className="hint">
+              {demo ? "This page shows made-up sample data. Real data needs the backend, see apps/web/README.md." : "Data comes from your own backend."} Settings reset when you reload the page.
+            </p>
+          </section>
+        )}
+      </main>
     </ZoneContext.Provider>
   );
 }

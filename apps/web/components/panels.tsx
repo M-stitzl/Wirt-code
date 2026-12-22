@@ -7,7 +7,7 @@ import type { Loaded } from "@/lib/api";
 import { change, isCrypto, number, sourceName, stamp, tone, ZoneContext } from "@/lib/format";
 import { demoFacts } from "@/lib/demo";
 import type { Bar, Envelope, IndexRow, NewsItem, Quote } from "@/lib/types";
-import { Icon } from "./icon";
+import { Skeleton } from "./icon";
 
 const FIVE_MINUTES = 300_000;
 
@@ -15,13 +15,19 @@ export const barsPath = (symbol: string, range: string) => `/api/bars/${symbol}?
 
 export function Source({ of }: { of: { source: string; asOf: string; delayed?: boolean } }) {
   const zone = useContext(ZoneContext);
-  return <p className="hint">{sourceName(of.source)} · {stamp(of.asOf, zone)}{of.delayed && " · delayed"}</p>;
+  return (
+    <p className="meta">
+      <span>{sourceName(of.source)}</span>
+      <time dateTime={of.asOf}>{stamp(of.asOf, zone)}</time>
+      {of.delayed && <span>delayed</span>}
+    </p>
+  );
 }
 
 /** Zeigt Laden, Fehler oder Inhalt. Fehler werden nie durch Beispielwerte ersetzt. */
 export function Panel<T>({ state, children }: { state: Loaded<T>; children: (data: T, envelope: Envelope<T>) => ReactNode }) {
   if (!state.result) {
-    return state.error ? <p className="error" role="alert">{state.error.message}</p> : <p className="mute">Loading…</p>;
+    return state.error ? <p className="error" role="alert">{state.error.message}</p> : <Skeleton />;
   }
   return (
     <>
@@ -69,11 +75,11 @@ export function News({ symbol, count, tagged = false }: { symbol: string; count:
         items.length ? (
           items.slice(0, count).map((item) => (
             <div className="news" key={item.id}>
-              <span>{stamp(item.publishedAt, zone).replace(/ \S+( York)?$/, "")}</span>
-              <div>
-                {tagged && <b>{symbol} </b>}
-                {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.headline}</a> : item.headline}
-                {item.publisher && <span> · {item.publisher}</span>}
+              {tagged && <b>{symbol} </b>}
+              {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.headline}</a> : item.headline}
+              <div className="meta">
+                <time dateTime={item.publishedAt}>{stamp(item.publishedAt, zone)}</time>
+                {item.publisher && <span>{item.publisher}</span>}
               </div>
             </div>
           ))
@@ -97,7 +103,7 @@ export function Insight({ symbol, bars }: { symbol: string; bars: Loaded<Bar[]> 
         return (
           <>
             <p>{symbol} is <strong>{place(sma50)}</strong> its 50-day average and <strong>{place(sma200)}</strong> its 200-day average.</p>
-            <span className={`verdict ${["down", "mute", "up"][above]}`}><Icon name="check" />Trend: {["Bearish", "Neutral", "Bullish"][above]}</span>
+            <span className={`verdict ${["down", "mute", "up"][above]}`}>Trend: {["Bearish", "Neutral", "Bullish"][above]}</span>
             <p className="hint">Rule: price against both averages. Not a forecast, not investment advice.</p>
           </>
         );

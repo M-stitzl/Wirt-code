@@ -22,7 +22,7 @@ export const percent = (value: number | null | undefined) =>
   value == null ? MISSING : `${decimal(value * 100, 1)}%`;
 
 export const signedPercent = (value: number, digits = 1) =>
-  `${value >= 0 ? "▲ +" : "▼ -"}${decimal(Math.abs(value) * 100, digits)}%`;
+  `${value >= 0 ? "+" : "-"}${decimal(Math.abs(value) * 100, digits)}%`;
 
 export const tone = (value: number) => (value >= 0 ? "up" : "down");
 

@@ -12,11 +12,9 @@ export function Sparkline({ bars }: { bars: Bar[] }) {
   const min = Math.min(...closes);
   const spread = Math.max(...closes) - min || 1;
   const points = closes.map((c, i) => `${((i * 74) / (closes.length - 1)).toFixed(1)},${(31 - ((c - min) / spread) * 28).toFixed(1)}`).join(" ");
-  const color = `var(--${bars[bars.length - 1].close >= bars[0].close ? "up" : "down"})`;
   return (
     <svg width="74" height="34" viewBox="0 0 74 34" role="img" aria-label="Price over one year">
-      <polygon points={`0,34 ${points} 74,34`} fill={color} opacity="0.13" />
-      <polyline points={points} fill="none" stroke={color} strokeWidth="1.7" />
+      <polyline points={points} fill="none" stroke="var(--cool)" strokeWidth="1.6" />
     </svg>
   );
 }
@@ -29,13 +27,13 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
   useEffect(() => {
     const svg = ref.current;
     if (!svg) return;
-    const observer = new ResizeObserver(() => setSize({ w: svg.clientWidth, h: svg.clientHeight }));
+    const observer = new ResizeObserver(() => setSize({ w: svg.getBoundingClientRect().width - parseFloat(getComputedStyle(svg).paddingLeft), h: svg.clientHeight }));
     observer.observe(svg);
     return () => observer.disconnect();
   }, []);
 
   const n = data.length;
-  const right = 72;
+  const right = 80;
   const step = Math.max(0.01, (size.w - right) / n);
   const bar = hover !== null && hover < n ? data[hover] : null;
   const long = range === "1y" || range === "5y";
@@ -88,13 +86,13 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
       <>
         {ticks.map((v) => (
           <g key={v}>
-            <path d={`M0 ${y(v)}H${width}`} stroke="#222c40" />
+            <path d={`M0 ${y(v)}H${width}`} stroke="var(--line)" />
             {Math.abs(y(v) - y(last)) > 20 && <text x={width + 13} y={y(v) + 5}>{number(v, digits)}</text>}
           </g>
         ))}
         {columns.map((i) => (
           <g key={i}>
-            <path d={`M${x(i)} 0V${bottom}`} stroke="#222c40" />
+            <path d={`M${x(i)} 0V${bottom}`} stroke="var(--line)" />
             <text x={x(i)} y={size.h - 6} textAnchor="middle">{tickLabel(data[i].time)}</text>
           </g>
         ))}
@@ -113,20 +111,20 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
             </g>
           );
         })}
-        {!candles && <path d={line("close")} fill="none" stroke="var(--up)" strokeWidth="1.8" />}
-        <path d={line("sma50")} fill="none" stroke="var(--sma50)" strokeWidth="1.6" />
+        {!candles && <path d={line("close")} fill="none" stroke="var(--ink)" strokeWidth="1.8" />}
+        <path d={line("sma50")} fill="none" stroke="var(--sma50)" strokeWidth="1.8" />
         <path d={line("sma200")} fill="none" stroke="var(--sma200)" strokeWidth="1.6" />
-        <path d={`M${width + 1} ${y(last)}l8 -12h${right - 10}v24h-${right - 10}z`} fill="#35cf6c" />
-        <text x={width + 13} y={y(last) + 5} style={{ fill: "#04140a", fontWeight: 600 }}>{number(last, last > 9999 ? 0 : last < 1 ? 4 : 2)}</text>
+        <path d={`M${width + 1} ${y(last)}l8 -12h${right - 10}v24h-${right - 10}z`} fill="var(--ink)" />
+        <text className="last" x={width + 13} y={y(last) + 5}>{number(last, last > 9999 ? 0 : last < 1 ? 4 : 2)}</text>
         {bar && hover !== null && (
-          <path d={`M${x(hover)} 0V${bottom}M0 ${y(bar.close)}H${width}`} stroke="#9aa6bd" strokeDasharray="3 4" />
+          <path d={`M${x(hover)} 0V${bottom}M0 ${y(bar.close)}H${width}`} stroke="var(--amber)" />
         )}
       </>
     );
   }
 
   function onMove(event: PointerEvent<SVGSVGElement>) {
-    const i = Math.floor((event.clientX - event.currentTarget.getBoundingClientRect().left) / step);
+    const i = Math.floor((event.clientX - event.currentTarget.getBoundingClientRect().left - parseFloat(getComputedStyle(event.currentTarget).paddingLeft)) / step);
     setHover(i >= 0 && i < n ? i : null);
   }
 
@@ -137,7 +135,7 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
         <span><i style={{ background: "var(--sma200)" }} />SMA 200{bar && ` ${number(bar.sma200)}`}</span>
         {bar && (
           <span className="mute">
-            {day(bar.time)} · O {number(bar.open)} H {number(bar.high)} L {number(bar.low)} C {number(bar.close)}
+            {day(bar.time)} &nbsp;O {number(bar.open)} H {number(bar.high)} L {number(bar.low)} C {number(bar.close)}
           </span>
         )}
       </div>

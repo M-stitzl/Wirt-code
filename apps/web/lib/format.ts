@@ -18,8 +18,8 @@ export const money = (x: Maybe, currency = "USD") =>
       });
 
 export const tone = (x: Maybe) => (x == null ? "mute" : x >= 0 ? "up" : "down");
-/** Prozentwert mit Richtung: 1.24 wird zu ▲ +1.24%. */
-export const change = (x: Maybe) => (x == null ? NONE : `${x >= 0 ? "▲ +" : "▼ -"}${number(Math.abs(x))}%`);
+/** Prozentwert mit Vorzeichen: 1.24 wird zu +1.24%. */
+export const change = (x: Maybe) => (x == null ? NONE : `${x >= 0 ? "+" : "-"}${number(Math.abs(x))}%`);
 
 export const stamp = (iso: string, zone: Zone) =>
   `${new Date(iso).toLocaleString("en-US", { timeZone: zone, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${ZONES[zone]}`;

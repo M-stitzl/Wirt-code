@@ -9,10 +9,12 @@ const ICONS = {
   arrow: "M4 12h16M14 6l6 6-6 6",
   down: "M6 9l6 6 6-6",
   plus: "M12 5v14M5 12h14",
-  bulb: "M9 18h6M10 21h4M8.5 14.5a6 6 0 117 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2z",
-  check: "M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6",
+  close: "M6 6l12 12M18 6L6 18",
 };
 
 export const Icon = ({ name }: { name: keyof typeof ICONS }) => (
   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>
 );
+
+/** Platzhalter beim Laden. Screenreader hören nur den Text. */
+export const Skeleton = () => <div className="skeleton" role="status" aria-label="Loading"><i /><i /><i /></div>;

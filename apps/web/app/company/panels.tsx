@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { Skeleton } from "@/components/icon";
 import { useFundamentals, useProfile } from "./api";
 import type { Item, Period, Result } from "./api";
 import { MISSING, day, decimal, moment, money, percent, price, signedPercent, tone } from "./format";
@@ -9,7 +10,7 @@ import styles from "./company.module.css";
 
 /** Gemeinsame Zustände: Beispieldaten nur ohne Backend, sonst nie anstelle echter Zahlen. */
 function pending(result: Result<unknown>, sample: ReactNode): ReactNode {
-  if (result.status === "loading") return <p className="mute" role="status">Loading…</p>;
+  if (result.status === "loading") return <Skeleton />;
   if (result.status === "failed") return <p className="error" role="alert">{result.message}</p>;
   return (
     <>

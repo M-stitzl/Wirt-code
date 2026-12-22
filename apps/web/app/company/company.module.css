@@ -1,12 +1,12 @@
-.switch { margin-bottom: 12px; }
-.switch button { padding-inline: 12px; }
-.statement th, .statement td { padding-inline: 10px; white-space: nowrap; }
+/* Hallmark · v2.0.0 · theme: Console · shape: app screen · redesign: full (siehe app/globals.css) */
+.switch { margin-bottom: 16px; }
+.statement th, .statement td { padding-inline: 12px; white-space: nowrap; }
 .statement th:first-child, .statement td:first-child { position: sticky; left: 0; background: var(--panel); }
 .sub { padding-left: 24px !important; color: var(--mute); }
 .figure { color: inherit; text-decoration: none; }
 .figure:hover { text-decoration: underline; text-underline-offset: 3px; }
 .figure sup { color: var(--mute); margin-left: 1px; line-height: 0; }
-.heading { font-size: 14px; font-weight: 500; color: var(--mute); margin: 24px 0 8px; }
+.heading { font-size: 18px; font-weight: 500; letter-spacing: -.015em; margin: 28px 0 12px; }
 .filings { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.filings a { display: block; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; color: inherit; text-decoration: none; }
+.filings a { display: block; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: var(--control); font-size: 15px; color: inherit; text-decoration: none; }
 .filings a:hover { background: var(--raise); }
