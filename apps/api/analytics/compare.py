@@ -18,7 +18,7 @@ def _closes(frame: pd.DataFrame, first: date) -> pd.Series:
     return closes[closes.index >= first]
 
 
-def _stats(closes: pd.Series) -> dict[str, float | None]:
+def performance(closes: pd.Series) -> dict[str, float | None]:
     daily = closes.pct_change().dropna()
     total = closes.iloc[-1] / closes.iloc[0] - 1
     years = (closes.index[-1] - closes.index[0]).days / YEAR
@@ -34,24 +34,30 @@ def _stats(closes: pd.Series) -> dict[str, float | None]:
     }
 
 
+def align(frames: dict[str, pd.DataFrame], first: date) -> tuple[pd.DataFrame, str | None]:
+    """Tabelle aller gemeinsamen Handelstage. Ist ein Wert erst später an die Börse gegangen,
+    verkürzt er den Zeitraum für alle und wird als zweiter Wert genannt."""
+    closes = {symbol: _closes(frame, first) for symbol, frame in frames.items()}
+    table = pd.concat(closes, axis=1, join="inner").sort_index()
+    youngest = max(closes, key=lambda symbol: closes[symbol].index[0])
+    late = (closes[youngest].index[0] - first).days > 7
+    return table, youngest if late else None
+
+
 def compare(
     frames: dict[str, pd.DataFrame], first: date, benchmark: str | None
 ) -> dict[str, Any] | None:
     """Vergleicht nur Tage, an denen alle einen Kurs haben, ab dem ersten gemeinsamen Tag."""
-    closes = {symbol: _closes(frame, first) for symbol, frame in frames.items()}
-    table = pd.concat(closes, axis=1, join="inner").sort_index()
+    table, limited_by = align(frames, first)
     if len(table) < 2:
         return None
 
-    stats = {symbol: _stats(table[symbol]) for symbol in table}
+    stats = {symbol: performance(table[symbol]) for symbol in table}
     reference = stats.get(benchmark, {}).get("totalReturn")
-    # Ist ein Wert erst später an die Börse gegangen, verkürzt er den Vergleich für alle.
-    youngest = max(closes, key=lambda symbol: closes[symbol].index[0])
-    late = (closes[youngest].index[0] - first).days > 7
     return {
         "start": table.index[0].isoformat(),
         "end": table.index[-1].isoformat(),
-        "limitedBy": youngest if late else None,
+        "limitedBy": limited_by,
         "dates": [day.isoformat() for day in table.index],
         "series": [
             {
