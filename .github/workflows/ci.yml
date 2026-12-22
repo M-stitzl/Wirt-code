@@ -29,6 +29,20 @@ jobs:
       # Die Tests nutzen nur künstliche Daten: keine API-Keys und kein Netzzugriff nötig.
       - run: uv run --no-sync pytest -q
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci --no-fund
+      - run: npm run lint
+      - run: npm run build
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5
