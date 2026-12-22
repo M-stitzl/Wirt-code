@@ -32,7 +32,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Finanzterminal API", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=market.WEB_ORIGINS, allow_methods=["GET"])
+app.add_middleware(CORSMiddleware, allow_origins=market.WEB_ORIGINS, allow_methods=["GET", "POST"],
+                   allow_headers=["Content-Type"])
 app.include_router(company.router)
 app.include_router(market.router)
 app.include_router(valuation.router)

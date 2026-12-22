@@ -2,12 +2,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from analytics.capital import net_debt, securities, share_count
 from analytics.valuation import (
     discounted_cash_flow,
     enterprise_value,
     past_growth,
     peer_range,
-    share_count,
     trailing_year,
     value_company,
 )
@@ -66,6 +66,31 @@ def test_share_count_is_checked_against_market_value():
     assert share_count([], None, 10, None) is None
 
 
+def test_securities_count_once_per_maturity():
+    def row(val, end="2025-12-31", filed="2026-02-01"):
+        return {"units": {"USD": [{"end": end, "val": val, "filed": filed}]}}
+
+    facts = {"facts": {"us-gaap": {
+        "MarketableSecuritiesCurrent": row(10), "ShortTermInvestments": row(10),
+        "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent": row(5),
+        "MarketableSecuritiesNoncurrent": row(99, end="2024-12-31")}}}
+    assert securities(facts, "2025-12-31")["value"] == 15
+    assert securities(facts, "2020-12-31") is None
+
+
+def test_debt_from_an_earlier_quarter_is_dated():
+    rows = [period(ENDS[0], cash=20), period(ENDS[1], cash=5, totalDebt=50)]
+    assert net_debt(rows, {}) == {"value": 30, "source": "sec", "debtAsOf": ENDS[1]}
+    assert net_debt([period(ENDS[0], cash=20)], {}) is None
+
+
+def test_cash_including_restricted_amounts_is_the_fallback():
+    tag = "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+    facts = {"facts": {"us-gaap": {tag: {"units": {"USD": [
+        {"end": ENDS[0], "val": 7, "filed": "2026-02-01"}]}}}}}
+    assert net_debt([period(ENDS[0], totalDebt=26)], facts)["value"] == 19
+
+
 def test_peer_range_ignores_losses_and_needs_three():
     assert peer_range([10, -5, None, 20]) is None
     assert peer_range([10, 20, 30, -1])["mid"] == 20
@@ -79,12 +104,13 @@ METRICS = {"marketCapitalization": 0.001, "enterpriseValue": 0.0011, "evEbitdaTT
 
 def company(**changes):
     items = {"revenue": 100, "netIncome": 10, "freeCashFlow": 15, "operatingIncome": 12,
-             "sharesDiluted": 100, "totalDebt": 150, "cash": 50}
+             "sharesDiluted": 100}
     arguments = {
         "quarters": quarters(**items | changes.pop("items", {})),
         "annual": [period("2025-12-31", revenue=400), period("2024-12-31", revenue=380)],
         "cover_shares": None, "price": 10, "metrics": METRICS, "peers": PEERS,
         "financial": False, "chosen": {},
+        "net_debt": {"value": 100, "source": "sec", "debtAsOf": ENDS[0]},
     }
     result = value_company(**arguments | changes)
     return result, {m["method"]: m for m in result["footballField"]}
@@ -97,6 +123,19 @@ def test_multiples_subtract_net_debt():
     assert methods["evEbitda"]["mid"] == (10 * 100 - 100) / 100
     assert methods["pe"]["upside"] == pytest.approx(-0.2)
     assert methods["range52Week"]["mid"] is None
+
+
+def test_unknown_debt_gives_no_dcf_instead_of_a_guess():
+    result, methods = company(net_debt=None)
+    assert set(methods) == {"pe", "range52Week"}
+    assert "netDebt" in result["dcfUnavailable"]
+
+
+def test_securities_raise_only_the_dcf():
+    plain, before = company()
+    rich, after = company(securities={"value": 200, "tags": []})
+    assert rich["dcf"]["perShare"] == pytest.approx(plain["dcf"]["perShare"] + 2, abs=0.01)
+    assert after["evRevenue"] == before["evRevenue"]
 
 
 def test_assumptions_name_their_source():
@@ -158,6 +197,8 @@ def client(tmp_path):
             NetIncomeLoss=[year(2023, 40, filed)],
             NetCashProvidedByUsedInOperatingActivities=[year(2023, 70, filed)],
             PaymentsToAcquirePropertyPlantAndEquipment=[year(2023, 10, filed)],
+            CashAndCashEquivalentsAtCarryingValue=[at(2023, 50, filed)],
+            LongTermDebtNoncurrent=[at(2023, 150, filed)],
             Assets=[at(2023, 500, filed)]))
 
     source = FinnhubClient("test", httpx.MockTransport(finnhub))

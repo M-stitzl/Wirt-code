@@ -10,6 +10,8 @@ from datetime import date
 from statistics import median, quantiles
 from typing import Any
 
+from analytics.capital import item_value, share_count
+
 YEARS = 10
 FULL_GROWTH_YEARS = 5  # danach sinkt das Wachstum gleichmäßig auf das ewige Wachstum
 DISCOUNT_RATE = 0.09
@@ -20,11 +22,6 @@ IMPLIED_RANGE = (-0.5, 1.0)
 MIN_PEERS = 3
 
 
-def _value(period: dict, name: str) -> float | None:
-    entry = period["items"].get(name)
-    return entry["value"] if entry else None
-
-
 def _days(earlier: str, later: str) -> int:
     return (date.fromisoformat(later) - date.fromisoformat(earlier)).days
 
@@ -32,14 +29,14 @@ def _days(earlier: str, later: str) -> int:
 def trailing_year(quarters: list[dict], annual: list[dict], name: str) -> dict[str, Any] | None:
     """Summe der letzten vier Quartale, sonst der letzte Jahreswert."""
     recent = quarters[:4]
-    values = [_value(q, name) for q in recent]
+    values = [item_value(q, name) for q in recent]
     if (
         len(recent) == 4
         and None not in values
         and 250 <= _days(recent[3]["periodEnd"], recent[0]["periodEnd"]) <= 290
     ):
         return {"value": sum(values), "periodEnd": recent[0]["periodEnd"], "basis": "ttm"}
-    value = _value(annual[0], name) if annual else None
+    value = item_value(annual[0], name) if annual else None
     if value is None:
         return None
     return {"value": value, "periodEnd": annual[0]["periodEnd"], "basis": "annual"}
@@ -47,7 +44,7 @@ def trailing_year(quarters: list[dict], annual: list[dict], name: str) -> dict[s
 
 def past_growth(annual: list[dict]) -> float | None:
     """Jährliches Umsatzwachstum über bis zu drei Jahre."""
-    known = [(p["periodEnd"], _value(p, "revenue")) for p in annual[:4]]
+    known = [(p["periodEnd"], item_value(p, "revenue")) for p in annual[:4]]
     known = [(end, value) for end, value in known if value and value > 0]
     if len(known) < 2:
         return None
@@ -58,24 +55,11 @@ def past_growth(annual: list[dict]) -> float | None:
 def usual_margin(annual: list[dict]) -> float | None:
     """Durchschnittliche Marge des freien Cashflows über bis zu vier Jahre."""
     margins = [
-        _value(p, "freeCashFlow") / _value(p, "revenue")
+        item_value(p, "freeCashFlow") / item_value(p, "revenue")
         for p in annual[:4]
-        if _value(p, "freeCashFlow") is not None and (_value(p, "revenue") or 0) > 0
+        if item_value(p, "freeCashFlow") is not None and (item_value(p, "revenue") or 0) > 0
     ]
     return sum(margins) / len(margins) if len(margins) >= 3 else None
-
-
-def share_count(
-    quarters: list[dict], cover: float | None, price: float, market_cap: float | None
-) -> dict[str, Any] | None:
-    """Verwässerte Aktienzahl, geprüft am Börsenwert (Aktienklassen, frische Splits)."""
-    diluted = next((v for q in quarters[:4] if (v := _value(q, "sharesDiluted"))), None)
-    for value, basis in ((diluted, "diluted"), (cover, "cover")):
-        if value and (market_cap is None or abs(value * price / market_cap - 1) <= 0.25):
-            return {"value": value, "basis": basis}
-    if market_cap:
-        return {"value": market_cap / price, "basis": "marketCap"}
-    return None
 
 
 def growth_path(growth: float, terminal: float) -> list[float]:
@@ -184,6 +168,8 @@ def value_company(
     price: float,
     metrics: dict[str, Any],
     peers: dict[str, dict],
+    net_debt: dict[str, Any] | None,
+    securities: dict[str, Any] | None = None,
     financial: bool,
     chosen: dict[str, float | None],
 ) -> dict[str, Any]:
@@ -195,18 +181,9 @@ def value_company(
     income = trailing_year(quarters, annual, "netIncome")
     cash_flow = trailing_year(quarters, annual, "freeCashFlow")
 
-    newest = next(iter(quarters or annual), None)
-    debt = _value(newest, "totalDebt") if newest else None
-    cash = _value(newest, "cash") if newest else None
     enterprise = metrics.get("enterpriseValue")
     if financial:
-        net_debt = None
-    elif debt is not None and cash is not None:
-        net_debt = {"value": debt - cash, "source": "sec"}
-    elif enterprise and cap:
-        net_debt = {"value": enterprise * 1e6 - cap, "source": "finnhub"}
-    else:
-        net_debt = None
+        net_debt = securities = None
 
     def assumption(name: str, fallback: float | None, origin: str) -> dict[str, Any]:
         if chosen.get(name) is not None:
@@ -232,7 +209,10 @@ def value_company(
     if financial:
         dcf_missing = "Für Banken und Versicherer ist ein DCF auf freien Cashflow nicht sinnvoll."
     elif not shares or not revenue or not net_debt or None in used.values():
-        dcf_missing = "Umsatz, Cashflow, Schulden oder Aktienzahl fehlen in den Meldungen."
+        dcf_missing = (
+            "Umsatz, Cashflow, Schulden oder Aktienzahl fehlen in den Meldungen. Fehlende "
+            "Schulden lassen sich mit netDebt angeben."
+        )
     elif used["fcfMargin"] <= 0:
         dcf_missing = (
             "Der freie Cashflow ist negativ. Mit einer eigenen fcfMargin lässt sich rechnen; "
@@ -240,7 +220,12 @@ def value_company(
         )
     else:
         dcf = discounted_cash_flow(
-            {**used, "revenue": revenue["value"]}, net_debt["value"], shares["value"], price
+            {**used, "revenue": revenue["value"]},
+            # Wertpapiere gehören den Aktionären. Bei den Multiples bleiben sie außen vor, weil
+            # Finnhub sie auch bei den Vergleichsfirmen nicht abzieht.
+            net_debt["value"] - (securities["value"] if securities else 0),
+            shares["value"],
+            price,
         )
         if growth != measured and chosen.get("growth") is None:
             notes.append(
@@ -295,7 +280,7 @@ def value_company(
         "price": price,
         "inputs": {
             "revenue": revenue, "netIncome": income, "freeCashFlow": cash_flow,
-            "netDebt": net_debt, "shares": shares,
+            "netDebt": net_debt, "securities": securities, "shares": shares,
         },
         "assumptions": assumptions,
         "footballField": football,
