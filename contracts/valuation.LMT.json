@@ -1,0 +1,171 @@
+{
+  "data": {
+    "symbol": "LMT",
+    "name": "LOCKHEED MARTIN CORPORATION",
+    "industry": "Guided Missiles & Space Vehicles & Parts",
+    "currency": "USD",
+    "price": 500,
+    "inputs": {
+      "revenue": {
+        "value": 79116000000,
+        "periodEnd": "2026-09-27",
+        "basis": "ttm"
+      },
+      "netIncome": {
+        "value": 6513000000,
+        "periodEnd": "2026-09-27",
+        "basis": "ttm"
+      },
+      "freeCashFlow": {
+        "value": 8381000000,
+        "periodEnd": "2026-09-27",
+        "basis": "ttm"
+      },
+      "netDebt": {
+        "value": 14538000000,
+        "source": "sec"
+      },
+      "shares": {
+        "value": 231500000,
+        "basis": "diluted"
+      }
+    },
+    "assumptions": {
+      "growth": {
+        "value": 0.0438,
+        "source": "reported"
+      },
+      "fcfMargin": {
+        "value": 0.1059,
+        "source": "reported"
+      },
+      "discountRate": {
+        "value": 0.09,
+        "source": "default"
+      },
+      "terminalGrowth": {
+        "value": 0.025,
+        "source": "default"
+      }
+    },
+    "footballField": [
+      {
+        "method": "dcf",
+        "low": 400.58,
+        "mid": 575.79,
+        "high": 846.48,
+        "upside": 0.1516
+      },
+      {
+        "method": "pe",
+        "low": 562.68,
+        "mid": 618.95,
+        "high": 689.28,
+        "multiple": {
+          "low": 20.0,
+          "mid": 22,
+          "high": 24.5
+        },
+        "peerCount": 3,
+        "upside": 0.2379
+      },
+      {
+        "method": "evRevenue",
+        "low": 1064.99,
+        "mid": 1167.51,
+        "high": 1304.22,
+        "multiple": {
+          "low": 3.3,
+          "mid": 3.6,
+          "high": 4.0
+        },
+        "peerCount": 3,
+        "upside": 1.335
+      },
+      {
+        "method": "evEbitda",
+        "low": 500.0,
+        "mid": 543.29,
+        "high": 608.23,
+        "multiple": {
+          "low": 13.0,
+          "mid": 14,
+          "high": 15.5
+        },
+        "peerCount": 3,
+        "upside": 0.0866
+      },
+      {
+        "method": "range52Week",
+        "low": 420,
+        "mid": null,
+        "high": 560,
+        "upside": null
+      }
+    ],
+    "dcf": {
+      "perShare": 575.79,
+      "low": 400.58,
+      "high": 846.48,
+      "enterpriseValue": 147834020661,
+      "equityValue": 133296020661,
+      "terminalShare": 0.5539,
+      "impliedGrowth": 0.0227,
+      "sensitivity": {
+        "discountRates": [
+          0.08,
+          0.09,
+          0.1
+        ],
+        "growthRates": [
+          0.0138,
+          0.0438,
+          0.0738
+        ],
+        "perShare": [
+          [
+            566.65,
+            694.31,
+            846.48
+          ],
+          [
+            470.87,
+            575.79,
+            700.54
+          ],
+          [
+            400.58,
+            488.98,
+            593.8
+          ]
+        ]
+      }
+    },
+    "dcfUnavailable": null,
+    "peers": [
+      {
+        "symbol": "PEERA",
+        "pe": 18,
+        "evRevenue": 3.0,
+        "evEbitda": 12
+      },
+      {
+        "symbol": "PEERB",
+        "pe": 22,
+        "evRevenue": 3.6,
+        "evEbitda": 14
+      },
+      {
+        "symbol": "PEERC",
+        "pe": 27,
+        "evRevenue": 4.4,
+        "evEbitda": 17
+      }
+    ],
+    "notes": [],
+    "peersSource": "finnhub"
+  },
+  "source": "sec, finnhub",
+  "asOf": "2026-12-22T21:00:00Z",
+  "delayed": false
+}

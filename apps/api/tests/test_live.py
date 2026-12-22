@@ -27,7 +27,7 @@ def test_market(client, path):
 
 
 @pytest.mark.parametrize("path", [
-    "/api/profile/AAPL", "/api/fundamentals/AAPL", "/api/fundamentals/MSFT?period=quarterly"])
+    "/api/valuation/LMT", "/api/profile/AAPL", "/api/fundamentals/AAPL", "/api/fundamentals/MSFT?period=quarterly"])
 def test_sec(client, path):
     if not os.environ.get("SEC_USER_AGENT"):
         pytest.skip("SEC_USER_AGENT fehlt in .env")

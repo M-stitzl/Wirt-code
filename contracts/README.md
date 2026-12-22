@@ -14,6 +14,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 | GP | `GET /api/bars/{symbol}` | `interval` 1d, 1wk · `range` 1mo, 3mo, 6mo, 1y, 2y, 5y |
 | COMP | `GET /api/compare` | `symbols` 1-6, mit Komma getrennt · `range` wie GP · `benchmark` true, false |
 | PORT | `GET /api/portfolio` | `positions` 1-20 als `AAPL:10,BTC/USD:0.5` (Stückzahl mit Punkt) · `range` wie GP |
+| VAL | `GET /api/valuation/{symbol}` | `growth` · `fcfMargin` · `discountRate` · `terminalGrowth` · `peers` bis 8, mit Komma |
 | FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
 | CN | `GET /api/news/{symbol}` | `limit` 1-200 |
 | W | `WS /ws/quotes` | siehe `ws-quotes.json` |
@@ -42,6 +43,16 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 - PORT: `risk` rechnet mit der heutigen Gewichtung. `var95.amount` = 100 heißt: An 95 von 100 Tagen
   lag der Tagesverlust unter 100 $. `expectedShortfall95` ist der mittlere Verlust an den übrigen
   Tagen. Werte sind `null`, wenn zu wenige Tage vorliegen (`var99` braucht rund ein Jahr).
+- VAL: Alle Parameter sind freiwillig. `assumptions` zeigt jede Annahme mit Herkunft: `reported` (aus
+  Meldungen berechnet), `default` (feste Startannahme: 9 % Zins, 2,5 % ewiges Wachstum) oder `user`.
+  Raten sind Anteile (0.09 = 9 %). Unbekannte Parameter ergeben 422.
+- VAL: `footballField` enthält je Methode `low`, `mid`, `high` in $ je Aktie. `method` ist `dcf`, `pe`,
+  `evRevenue`, `evEbitda` oder `range52Week` (nur Einordnung, ohne `mid`). Methoden ohne Daten fehlen.
+- VAL: Ist `dcf` `null`, steht der Grund in `dcfUnavailable`. `dcf.impliedGrowth` ist das Wachstum, das
+  der aktuelle Kurs voraussetzt. In `sensitivity.perShare[i][j]` ist i der Zins und j das Wachstum.
+- VAL: `notes` bitte immer anzeigen. Wertpapiere und Leasing sind in `netDebt` nicht enthalten.
+- VAL: Ein Abruf braucht rund 11 von 60 Finnhub-Abrufen pro Minute, danach gilt der Cache. Deshalb nicht
+  bei jedem Tastendruck neu laden.
 - W: `change` und `changePercent` sind kurz `null`, wenn ein neuer Handelstag beginnt und der
   Schlusskurs vom Vortag noch lädt. Kurse vor und nach der Börsenzeit sind enthalten.
 - W: `{"subscribe": [...]}` oder `{"unsubscribe": [...]}` senden. Antworten haben `type` `quote` oder
