@@ -8,6 +8,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Ker
 
 | Befehl | Aufruf | Parameter |
 |---|---|---|
+| Kursleiste | `GET /api/indices` | |
 | Suche | `GET /api/search` | `q` |
 | DES | `GET /api/profile/{symbol}` | |
 | GP | `GET /api/bars/{symbol}` | `interval` 1d, 1wk · `range` 1mo, 3mo, 6mo, 1y, 2y, 5y |
@@ -23,6 +24,8 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Ker
 - FA: Kennzahlen unter `ratios` sind Anteile (0.45 = 45 %). Wachstum vergleicht mit dem gleichen
   Zeitraum im Vorjahr. `returnOnEquity` ist bei Quartalen `null`.
 - FA: `knownAsOf` ist der Stichtag aus `asOf`, ohne Angabe `null`. Unbekannte Parameter ergeben 422.
+- Kursleiste: immer dieselben fünf Einträge in fester Reihenfolge. Fällt einer aus, sind seine Werte
+  `null`. Werte werden 60 Sekunden gecacht, öfter abfragen bringt nichts. `asOf` je Eintrag beachten.
 - GP: Kurse sind um Splits und Dividenden bereinigt. Krypto als `BTC/USD`.
 - W: `{"subscribe": [...]}` oder `{"unsubscribe": [...]}` senden. Antworten haben `type` `quote` oder
   `error`. Höchstens 50 Aktien gleichzeitig.

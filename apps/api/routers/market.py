@@ -1,11 +1,13 @@
-"""Endpunkte für Suche, GP (Kurshistorie), CN (News) und W (Live-Kurse)."""
+"""Endpunkte für Kursleiste, Suche, GP (Kurshistorie), CN (News) und W (Live-Kurse)."""
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request, WebSocket, WebSocketDisconnect
 
 from analytics.bars import build_bars
+from analytics.indices import INDICES, index_row
 from contract import envelope, stamp
 from providers.errors import MarketError
 from providers.finnhub import FinnhubClient
@@ -40,6 +42,24 @@ async def search(
         for r in (await finnhub.search(q.strip()))[:10]
     ]
     return envelope(rows, "finnhub", datetime.now(UTC))
+
+
+@router.get("/api/indices")
+async def indices(yahoo: Yahoo) -> dict[str, Any]:
+    results = await asyncio.gather(
+        *(yahoo.latest(ticker) for _, ticker in INDICES.values()), return_exceptions=True
+    )
+    failed = [r for r in results if isinstance(r, BaseException)]
+    unexpected = next((r for r in failed if not isinstance(r, MarketError)), None)
+    if unexpected or len(failed) == len(results):
+        raise unexpected or failed[0]
+    rows = [
+        index_row(key, None if isinstance(result, BaseException) else result)
+        for key, result in zip(INDICES, results, strict=True)
+    ]
+    # Der älteste Kurs bestimmt den Stand der ganzen Leiste.
+    oldest = min(r[2] for r in results if not isinstance(r, BaseException))
+    return envelope(rows, "yfinance", oldest, delayed=True)
 
 
 @router.get("/api/bars/{symbol:path}")

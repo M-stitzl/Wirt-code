@@ -14,6 +14,7 @@ arbeitest. Änderungen an `contracts/` vorher mit allen absprechen.
 ## API-Vertrag
 - `GET /api/search?q=apple`
 - `GET /api/profile/{symbol}`
+- `GET /api/indices` (Kursleiste)
 - `GET /api/bars/{symbol}?interval=1d&range=1y`
 - `GET /api/fundamentals/{symbol}?period=annual` oder `period=quarterly`
 - `GET /api/news/{symbol}`
