@@ -8,7 +8,8 @@ import logging
 import re
 import time
 from contextlib import suppress
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 
 import websockets
 from fastapi import WebSocket, WebSocketDisconnect
@@ -20,6 +21,8 @@ from providers.finnhub import FinnhubClient
 log = logging.getLogger("terminal.live")
 MAX_STOCKS = 50  # Grenze im Finnhub-Gratisplan
 SEND_INTERVAL = 0.25  # höchstens vier Updates pro Sekunde und Symbol
+RETRY_SECONDS = 60  # Pause nach dem Laden eines Vortageskurses
+EXCHANGE_TIME = ZoneInfo("America/New_York")
 
 
 SYMBOL = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}(/[A-Z]{3,5})?$")
@@ -27,6 +30,10 @@ SYMBOL = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}(/[A-Z]{3,5})?$")
 
 def iso(seconds: float | None = None) -> str:
     return stamp(datetime.fromtimestamp(seconds, UTC) if seconds else datetime.now(UTC))
+
+
+def trading_day(seconds: float) -> date:
+    return datetime.fromtimestamp(seconds, EXCHANGE_TIME).date()
 
 
 def is_crypto(symbol: str) -> bool:
@@ -38,7 +45,10 @@ class Hub:
         self.finnhub = finnhub
         self.clients: dict[WebSocket, set[str]] = {}
         self.last: dict[str, dict] = {}
-        self.prev_close: dict[str, float] = {}
+        self.traded_at: dict[str, float] = {}  # Zeitpunkt des Kurses in `last`
+        self.quotes: dict[str, tuple[dict, float]] = {}  # Finnhub-Kurs und Abrufzeit
+        self.refreshed_at: dict[str, float] = {}
+        self.waiting: set[str] = set()  # gebremste Symbole, deren letzter Kurs noch folgt
         self.sent_at: dict[str, float] = {}
         self.upstream: dict[str, object] = {}
         self.tasks: list[asyncio.Task] = []
@@ -98,7 +108,8 @@ class Hub:
         for source in ("finnhub", "kraken"):
             unused = {s for s in symbols if is_crypto(s) == (source == "kraken")} - self.wanted(source)
             for s in unused:
-                self.last.pop(s, None)
+                for state in (self.last, self.traded_at, self.quotes, self.refreshed_at):
+                    state.pop(s, None)
             if unused:
                 await self._upstream(source, "unsubscribe", sorted(unused))
 
@@ -110,17 +121,40 @@ class Hub:
     async def _snapshot(self, ws: WebSocket, symbol: str):
         """Letzter Kurs per REST, damit auch nach Börsenschluss etwas dasteht."""
         try:
-            q = await self.finnhub.quote(symbol)
+            await self._load_quote(symbol)
         except MarketError as e:
             await self._error(ws, symbol, str(e))
-            return
-        if q.get("pc"):
-            self.prev_close[symbol] = q["pc"]
-        known = self.last.get(symbol)
-        if known and known["asOf"] >= iso(q["t"]):
-            await self.publish(symbol, known["price"], known["asOf"], "finnhub", force=True)
-        else:
-            await self.publish(symbol, q["c"], iso(q["t"]), "finnhub", force=True)
+
+    async def _load_quote(self, symbol: str):
+        self.refreshed_at[symbol] = time.time()
+        q = await self.finnhub.quote(symbol)
+        if symbol not in self.wanted("finnhub"):
+            return  # inzwischen abbestellt
+        self.quotes[symbol] = (q, time.time())
+        if q["t"] > self.traded_at.get(symbol, 0):
+            await self.publish(symbol, q["c"], q["t"], "finnhub", force=True)
+        else:  # Der Live-Kurs ist neuer: nur die Tagesveränderung nachtragen.
+            known = self.last[symbol]
+            await self.publish(
+                symbol, known["price"], self.traded_at[symbol], "finnhub", force=True)
+
+    async def _refresh(self, symbol: str):
+        with suppress(MarketError):  # Der nächste Versuch folgt nach RETRY_SECONDS.
+            await self._load_quote(symbol)
+
+    def _previous_close(self, symbol: str, traded_at: float) -> float | None:
+        """Schlusskurs vor dem Handelstag des Kurses; None, solange er nicht bekannt ist."""
+        if symbol not in self.quotes:
+            return None
+        quote, loaded_at = self.quotes[symbol]
+        day, quote_day = trading_day(traded_at), trading_day(quote["t"])
+        if day == quote_day:
+            return quote.get("pc") or None
+        # Neuer Handelstag, etwa vor Börsenbeginn: Dann ist der letzte Kurs von Finnhub der
+        # gesuchte Schlusskurs, aber nur, wenn er erst an diesem Tag geladen wurde.
+        if day > quote_day and trading_day(loaded_at) >= day:
+            return quote.get("c") or None
+        return None
 
     async def _error(self, ws: WebSocket, symbol: str, message: str):
         await self._send(ws, {"type": "error", "symbol": symbol, "message": message})
@@ -130,17 +164,37 @@ class Hub:
         with suppress(WebSocketDisconnect, RuntimeError):
             await ws.send_json(msg)
 
-    async def publish(self, symbol, price, as_of, source, change=None, pct=None, force=False):
-        if change is None and self.prev_close.get(symbol):
-            pc = self.prev_close[symbol]
-            change, pct = price - pc, (price / pc - 1) * 100
+    async def publish(self, symbol, price, traded_at, source, change=None, pct=None, force=False):
+        if traded_at < self.traded_at.get(symbol, 0):
+            return  # verspätet gemeldeter Handel
+        self.traded_at[symbol] = traded_at
+        if source == "finnhub":
+            pc = self._previous_close(symbol, traded_at)
+            if pc:
+                change, pct = price - pc, (price / pc - 1) * 100
+            elif time.time() - self.refreshed_at.get(symbol, 0) >= RETRY_SECONDS:
+                self.refreshed_at[symbol] = time.time()
+                self._spawn(self._refresh(symbol))
         msg = {"type": "quote", "symbol": symbol, "price": price, "change": change,
-               "changePercent": pct, "source": source, "asOf": as_of, "delayed": False}
+               "changePercent": pct, "source": source, "asOf": iso(traded_at), "delayed": False}
         self.last[symbol] = msg
-        now = time.monotonic()
-        if not force and now - self.sent_at.get(symbol, 0) < SEND_INTERVAL:
+        wait = self.sent_at.get(symbol, 0) + SEND_INTERVAL - time.monotonic()
+        if force or wait <= 0:
+            await self._broadcast(symbol)
+        elif symbol not in self.waiting:
+            self.waiting.add(symbol)
+            self._spawn(self._send_later(symbol, wait))
+
+    async def _send_later(self, symbol: str, wait: float):
+        await asyncio.sleep(wait)
+        self.waiting.discard(symbol)
+        await self._broadcast(symbol)
+
+    async def _broadcast(self, symbol: str):
+        msg = self.last.get(symbol)
+        if msg is None:
             return
-        self.sent_at[symbol] = now
+        self.sent_at[symbol] = time.monotonic()
         targets = [ws for ws, subs in list(self.clients.items()) if symbol in subs]
         await asyncio.gather(*(self._send(ws, msg) for ws in targets))
 
@@ -191,7 +245,7 @@ class Hub:
             if t["s"] not in latest or t["t"] >= latest[t["s"]]["t"]:
                 latest[t["s"]] = t
         for symbol, t in latest.items():
-            await self.publish(symbol, t["p"], iso(t["t"] / 1000), "finnhub")
+            await self.publish(symbol, t["p"], t["t"] / 1000, "finnhub")
 
     async def _on_kraken(self, msg: dict):
         if msg.get("method") == "subscribe" and msg.get("success") is False:
@@ -201,5 +255,5 @@ class Hub:
                     await self._error(ws, symbol, "Kraken kennt dieses Paar nicht")
         if msg.get("channel") == "ticker":
             for t in msg.get("data") or []:
-                await self.publish(t["symbol"], t["last"], iso(), "kraken",
+                await self.publish(t["symbol"], t["last"], time.time(), "kraken",
                                    t.get("change"), t.get("change_pct"))

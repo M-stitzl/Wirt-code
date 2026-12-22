@@ -1,7 +1,7 @@
 """Kerzen und gleitende Durchschnitte für GP."""
 
 import math
-from datetime import date
+from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 
 import pandas as pd
@@ -28,3 +28,9 @@ def build_bars(frame: pd.DataFrame, first: date) -> list[dict[str, Any]]:
         for moment, row in frame.iterrows()
         if moment.date() >= first
     ]
+
+
+def bars_as_of(last_bar: str, weekly: bool, zone: tzinfo | None, moment: datetime) -> datetime:
+    """Zeitpunkt des letzten Kurses, aber nie später als das Ende der letzten Kerze."""
+    start = datetime.fromisoformat(last_bar).replace(tzinfo=zone or moment.tzinfo)
+    return min(moment, start + timedelta(days=7 if weekly else 1))

@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request, WebSocket, WebSocketDisconnect
 
-from analytics.bars import build_bars
+from analytics.bars import bars_as_of, build_bars
 from analytics.indices import INDICES, index_row
 from contract import envelope, stamp
 from providers.errors import MarketError
@@ -69,12 +69,12 @@ async def bars(
     interval: Literal["1d", "1wk"] = "1d",
     span: Annotated[Literal["1mo", "3mo", "6mo", "1y", "2y", "5y"], Query(alias="range")] = "1y",
 ) -> dict[str, Any]:
-    frame, first = await yahoo.history(symbol.upper(), interval, span)
+    frame, moment, first = await yahoo.history(symbol.upper(), interval, span)
     rows = build_bars(frame, first)
     if not rows:
         raise MarketError(404, "Keine Kurse in diesem Zeitraum")
-    last = datetime.fromisoformat(rows[-1]["time"]).replace(tzinfo=UTC)
-    return envelope(rows, "yfinance", last, delayed=True)
+    as_of = bars_as_of(rows[-1]["time"], interval == "1wk", frame.index.tz, moment)
+    return envelope(rows, "yfinance", as_of, delayed=True)
 
 
 @router.get("/api/news/{symbol}")
