@@ -1,0 +1,52 @@
+{
+  "data": [
+    {
+      "id": "SPX",
+      "name": "S&P 500",
+      "price": 5000,
+      "change": 50,
+      "changePercent": 1.0101,
+      "previousClose": 4950,
+      "asOf": "2026-12-22T21:36:55Z"
+    },
+    {
+      "id": "IXIC",
+      "name": "Nasdaq",
+      "price": 20000,
+      "change": -100,
+      "changePercent": -0.4975,
+      "previousClose": 20100,
+      "asOf": "2026-12-22T22:15:59Z"
+    },
+    {
+      "id": "DJI",
+      "name": "Dow Jones",
+      "price": 40000,
+      "change": 100,
+      "changePercent": 0.2506,
+      "previousClose": 39900,
+      "asOf": "2026-12-22T21:37:05Z"
+    },
+    {
+      "id": "VIX",
+      "name": "VIX",
+      "price": 20,
+      "change": -1,
+      "changePercent": -4.7619,
+      "previousClose": 21,
+      "asOf": "2026-12-22T21:15:01Z"
+    },
+    {
+      "id": "EURUSD",
+      "name": "EUR/USD",
+      "price": 1.2,
+      "change": 0.01,
+      "changePercent": 0.8403,
+      "previousClose": 1.19,
+      "asOf": "2026-12-22T22:25:07Z"
+    }
+  ],
+  "source": "yfinance",
+  "asOf": "2026-12-22T21:15:01Z",
+  "delayed": true
+}

@@ -18,7 +18,7 @@ def client():
 
 
 @pytest.mark.parametrize("path", [
-    "/api/search?q=apple", "/api/bars/AAPL", "/api/bars/BTC/USD?range=3mo", "/api/news/AAPL"])
+    "/api/indices", "/api/search?q=apple", "/api/bars/AAPL", "/api/bars/BTC/USD?range=3mo", "/api/news/AAPL"])
 def test_market(client, path):
     response = client.get(path)
     assert response.status_code == 200, response.text
