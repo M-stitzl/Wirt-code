@@ -17,6 +17,7 @@ arbeitest. Änderungen an `contracts/` vorher mit allen absprechen.
 - `GET /api/indices` (Kursleiste)
 - `GET /api/bars/{symbol}?interval=1d&range=1y`
 - `GET /api/compare?symbols=AAPL,MSFT&range=1y` (COMP)
+- `GET /api/portfolio?positions=AAPL:10,MSFT:5&range=1y` (PORT)
 - `GET /api/fundamentals/{symbol}?period=annual` oder `period=quarterly`
 - `GET /api/news/{symbol}`
 - `WS /ws/quotes`, Client sendet `{"subscribe": ["AAPL", "BTC/USD"]}`

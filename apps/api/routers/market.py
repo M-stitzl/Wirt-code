@@ -1,10 +1,11 @@
-"""Endpunkte für Kursleiste, Suche, GP (Kurshistorie), COMP, CN (News) und W (Live-Kurse)."""
+"""Endpunkte für Kursleiste, Suche, GP (Kurshistorie), COMP, PORT, CN (News) und W (Live-Kurse)."""
 
 import asyncio
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
+import pandas as pd
 from fastapi import (
     APIRouter,
     Depends,
@@ -19,6 +20,7 @@ from fastapi import (
 from analytics.bars import bars_as_of, build_bars
 from analytics.compare import compare
 from analytics.indices import INDICES, index_row
+from analytics.portfolio import evaluate
 from contract import envelope, stamp
 from providers.errors import MarketError
 from providers.finnhub import FinnhubClient
@@ -36,6 +38,10 @@ Span = Annotated[Literal["1mo", "3mo", "6mo", "1y", "2y", "5y"], Query(alias="ra
 MAX_COMPARED = 6
 # Unsere Aktienkurse enthalten Dividenden, also muss es der Vergleichsindex auch.
 BENCHMARK, BENCHMARK_TICKER = "SPX", "^SP500TR"
+
+MAX_POSITIONS = 20
+# Nur US-Dollar: Beträge in verschiedenen Währungen darf man nicht addieren.
+POSITION = re.compile(r"^(?P<symbol>[A-Z][A-Z0-9.\-]{0,9}(/USD)?):(?P<shares>\d{1,10}(\.\d{1,10})?)$")
 
 
 def get_finnhub(request: Request) -> FinnhubClient:
@@ -94,6 +100,40 @@ async def bars(
     return envelope(rows, "yfinance", as_of, delayed=True)
 
 
+Loaded = dict[str, tuple[pd.DataFrame, datetime, date]]
+
+
+async def _histories(
+    yahoo: YahooClient, symbols: list[str], span: str, benchmark: bool
+) -> tuple[Loaded, dict[str, MarketError]]:
+    """Lädt alle Kurse gleichzeitig und trennt Ergebnisse von Fehlern."""
+    tickers = {symbol: symbol for symbol in symbols}
+    if benchmark:
+        tickers[BENCHMARK] = BENCHMARK_TICKER
+    results = await asyncio.gather(
+        *(yahoo.history(ticker, "1d", span) for ticker in tickers.values()),
+        return_exceptions=True,
+    )
+    loaded, failed = {}, {}
+    for symbol, result in zip(tickers, results, strict=True):
+        if isinstance(result, MarketError):
+            failed[symbol] = result
+        elif isinstance(result, BaseException):
+            raise result
+        elif result[0]["Close"].dropna().empty or result[0].index[-1].date() < result[2]:
+            failed[symbol] = MarketError(404, "Keine Kurse in diesem Zeitraum")
+        else:
+            loaded[symbol] = result
+    return loaded, failed
+
+
+def _joint_envelope(data: dict[str, Any], loaded: Loaded) -> dict[str, Any]:
+    """Der älteste Kurs bestimmt den Stand der gemeinsamen Auswertung."""
+    moment = min(moment for _, moment, _ in loaded.values())
+    zone = next(iter(loaded.values()))[0].index.tz
+    return envelope(data, "yfinance", bars_as_of(data["end"], False, zone, moment), delayed=True)
+
+
 @router.get("/api/compare")
 async def comparison(
     yahoo: Yahoo,
@@ -104,37 +144,50 @@ async def comparison(
     wanted = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
     if not 1 <= len(wanted) <= MAX_COMPARED or not all(re.match(PAIR_PATTERN, s) for s in wanted):
         raise HTTPException(422, f"symbols braucht 1 bis {MAX_COMPARED} gültige Symbole")
-    tickers = {symbol: symbol for symbol in wanted}
-    if benchmark:
-        tickers[BENCHMARK] = BENCHMARK_TICKER
-    results = await asyncio.gather(
-        *(yahoo.history(ticker, "1d", span) for ticker in tickers.values()),
-        return_exceptions=True,
-    )
-
-    loaded, missing = {}, []
-    for symbol, result in zip(tickers, results, strict=True):
-        if isinstance(result, MarketError):
-            missing.append({"symbol": symbol, "message": str(result)})
-        elif isinstance(result, BaseException):
-            raise result
-        elif result[0]["Close"].dropna().empty or result[0].index[-1].date() < result[2]:
-            missing.append({"symbol": symbol, "message": "Keine Kurse in diesem Zeitraum"})
-        else:
-            loaded[symbol] = result
+    loaded, failed = await _histories(yahoo, wanted, span, benchmark)
     if not any(symbol in loaded for symbol in wanted):
-        error = next((r for r in results[: len(wanted)] if isinstance(r, MarketError)), None)
-        raise error or MarketError(404, "Keine Kurse in diesem Zeitraum")
+        raise failed[wanted[0]]
 
     first = next(iter(loaded.values()))[2]
     frames = {symbol: frame for symbol, (frame, _, _) in loaded.items()}
     data = await asyncio.to_thread(compare, frames, first, BENCHMARK if benchmark else None)
     if data is None:
         raise MarketError(404, "Diese Werte haben zu wenige gemeinsame Handelstage")
-    data["missing"] = missing
-    moment = min(moment for _, moment, _ in loaded.values())
-    zone = next(iter(frames.values())).index.tz
-    return envelope(data, "yfinance", bars_as_of(data["end"], False, zone, moment), delayed=True)
+    data["missing"] = [{"symbol": s, "message": str(error)} for s, error in failed.items()]
+    return _joint_envelope(data, loaded)
+
+
+def _parse_positions(raw: str) -> dict[str, float]:
+    shares: dict[str, float] = {}
+    for part in filter(None, (p.strip().upper() for p in raw.split(","))):
+        match = POSITION.match(part)
+        amount = float(match["shares"]) if match else 0
+        if not 0 < amount <= 1e9:
+            raise HTTPException(422, f"Ungültige Position: {part[:30]}. Format: AAPL:10,MSFT:2.5")
+        shares[match["symbol"]] = shares.get(match["symbol"], 0) + amount
+    if not 1 <= len(shares) <= MAX_POSITIONS:
+        raise HTTPException(422, f"positions braucht 1 bis {MAX_POSITIONS} Positionen")
+    return shares
+
+
+@router.get("/api/portfolio")
+async def portfolio(
+    yahoo: Yahoo, positions: Annotated[str, Query(max_length=800)], span: Span = "1y"
+) -> dict[str, Any]:
+    shares = _parse_positions(positions)
+    loaded, failed = await _histories(yahoo, list(shares), span, benchmark=True)
+    # Ohne eine Position wäre der Depotwert falsch, also lieber gar kein Ergebnis.
+    broken = [symbol for symbol in shares if symbol in failed]
+    if broken:
+        error = failed[broken[0]]
+        raise MarketError(error.status, f"{', '.join(broken)}: {error}")
+
+    first = next(iter(loaded.values()))[2]
+    frames = {symbol: frame for symbol, (frame, _, _) in loaded.items()}
+    data = await asyncio.to_thread(evaluate, frames, shares, first, BENCHMARK)
+    if data is None:
+        raise MarketError(404, "Diese Werte haben zu wenige gemeinsame Handelstage")
+    return _joint_envelope(data, loaded)
 
 
 @router.get("/api/news/{symbol}")
