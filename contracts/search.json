@@ -1,0 +1,57 @@
+{
+  "data": [
+    {
+      "symbol": "AAPL",
+      "name": "Apple Inc.",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "APLE",
+      "name": "Apple Hospitality REIT Inc",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "MLP",
+      "name": "Maui Land & Pineapple Company Inc",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "PTIV",
+      "name": "Pineapple Financial Inc",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "SUNE",
+      "name": "Pineapple Energy Inc",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "AAPI",
+      "name": "Apple iSports Group Inc",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "PNPL",
+      "name": "Pineapple Inc",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "PNXP",
+      "name": "Pineapple Express Cannabis Co",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "GAPJ",
+      "name": "Golden Apple Oil & Gas Inc",
+      "type": "Common Stock"
+    },
+    {
+      "symbol": "APRU",
+      "name": "Apple Rush Company Inc",
+      "type": "Common Stock"
+    }
+  ],
+  "source": "finnhub",
+  "asOf": "2026-12-22T21:50:19Z",
+  "delayed": false
+}
