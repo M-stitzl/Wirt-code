@@ -18,9 +18,12 @@ RANGE_DAYS = {"1mo": 31, "3mo": 92, "6mo": 183, "1y": 366, "2y": 731, "5y": 1827
 WARMUP_DAYS = {"1d": 310, "1wk": 1450}
 
 
-def load_history(symbol: str, interval: str, start: date) -> pd.DataFrame:
+def load_history(symbol: str, interval: str, start: date) -> tuple[pd.DataFrame, datetime]:
+    """Kerzen, dazu der Zeitpunkt des letzten Kurses."""
     ticker = yf.Ticker(symbol.replace("/", "-").replace(".", "-"))
-    return ticker.history(start=start.isoformat(), interval=interval, auto_adjust=True)
+    frame = ticker.history(start=start.isoformat(), interval=interval, auto_adjust=True)
+    moment = ticker.get_history_metadata().get("regularMarketTime")
+    return frame, pd.Timestamp(moment).to_pydatetime() if moment else datetime.now(UTC)
 
 
 def load_latest(ticker: str) -> tuple[pd.Series, float, datetime]:
@@ -35,25 +38,31 @@ def load_latest(ticker: str) -> tuple[pd.Series, float, datetime]:
 class YahooClient:
     def __init__(
         self,
-        load: Callable[[str, str, date], pd.DataFrame] = load_history,
+        load: Callable[[str, str, date], tuple[pd.DataFrame, datetime]] = load_history,
         latest: Callable[[str], tuple[pd.Series, float, datetime]] = load_latest,
     ) -> None:
         self._load = load
         self._latest = latest
         self._cache = TTLCache(64)
 
-    async def history(self, symbol: str, interval: str, span: str) -> tuple[pd.DataFrame, date]:
-        """Kurse inklusive Vorlauf, dazu der erste Tag des gewünschten Zeitraums."""
+    async def history(
+        self, symbol: str, interval: str, span: str
+    ) -> tuple[pd.DataFrame, datetime, date]:
+        """Kurse inklusive Vorlauf, Zeitpunkt des letzten Kurses, erster gewünschter Tag."""
         first = datetime.now(UTC).date() - timedelta(days=RANGE_DAYS[span])
         start = first - timedelta(days=WARMUP_DAYS[interval])
+        if interval == "1wk":
+            # Yahoo zählt Wochen ab dem Startdatum: nur ab Montag sind es Handelswochen.
+            start -= timedelta(days=start.weekday())
 
-        async def load() -> pd.DataFrame:
-            frame = await self._call(symbol, self._load, symbol, interval, start)
+        async def load() -> tuple[pd.DataFrame, datetime]:
+            frame, moment = await self._call(symbol, self._load, symbol, interval, start)
             if frame is None or frame.empty:
                 raise MarketError(404, f"Keine Kurshistorie für {symbol} gefunden")
-            return frame
+            return frame, moment
 
-        return await self._cache.get(f"{symbol}:{interval}:{start}", 300, load), first
+        frame, moment = await self._cache.get(f"{symbol}:{interval}:{start}", 300, load)
+        return frame, moment, first
 
     async def latest(self, ticker: str) -> tuple[pd.Series, float, datetime]:
         return await self._cache.get(

@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pandas as pd
@@ -7,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from analytics.bars import build_bars
+from analytics.bars import bars_as_of, build_bars
 from live import Hub
 from main import app
 from providers.finnhub import FinnhubClient
@@ -49,7 +50,7 @@ def frame(days=300):
 def client():
     source = finnhub()
     app.dependency_overrides[get_finnhub] = lambda: source
-    app.dependency_overrides[get_yahoo] = lambda: YahooClient(lambda *_: frame())
+    app.dependency_overrides[get_yahoo] = lambda: YahooClient(lambda *_: (frame(), datetime.now(UTC)))
     app.state.hub = Hub(source)
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -109,6 +110,15 @@ def test_sma_uses_warmup():
     assert rows[-1]["sma200"] is None
 
 
+def test_bars_as_of_is_the_last_trade_not_midnight():
+    zone = ZoneInfo("America/New_York")
+    close = datetime(2026, 12, 22, 16, 0, tzinfo=zone)
+    assert bars_as_of("2026-12-22", False, zone, close) == close
+    assert bars_as_of("2026-12-21", True, zone, close) == close
+    # Fehlt die neueste Kerze, darf der Zeitstempel nicht aktueller sein als die Daten.
+    assert bars_as_of("2026-12-21", False, zone, close) == datetime(2026, 12, 22, tzinfo=zone)
+
+
 def test_websocket_sends_last_price_and_rejects_strangers(client):
     with client.websocket_connect("/ws/quotes") as ws:
         ws.send_json({"subscribe": ["AAPL", "A B"]})
@@ -135,7 +145,7 @@ def test_trades_reach_only_subscribers():
     async def run():
         hub, a, b = Hub(finnhub()), Browser(), Browser()
         hub.clients = {a: {"AAPL"}, b: {"BTC/USD"}}
-        hub.prev_close["AAPL"] = 100
+        hub.quotes["AAPL"] = ({"c": 110, "pc": 100, "t": NOW}, NOW)
         await hub._on_finnhub({"type": "trade", "data": [
             {"s": "AAPL", "p": 121, "t": NOW * 1000 + 1}, {"s": "AAPL", "p": 120, "t": NOW * 1000}]})
         await hub._on_kraken({"channel": "ticker", "data": [
@@ -145,3 +155,15 @@ def test_trades_reach_only_subscribers():
     stock, crypto = asyncio.run(run())
     assert [(m["symbol"], m["price"], m["change"]) for m in stock] == [("AAPL", 121, 21)]
     assert [(m["symbol"], m["changePercent"]) for m in crypto] == [("BTC/USD", 25)]
+
+
+@pytest.mark.parametrize("span", ["1mo", "3mo", "6mo", "1y", "2y", "5y"])
+def test_weekly_history_starts_on_monday(span):
+    starts = []
+
+    def load(_symbol, _interval, start):
+        starts.append(start)
+        return frame(), datetime.now(UTC)
+
+    asyncio.run(YahooClient(load).history("AAPL", "1wk", span))
+    assert starts[0].weekday() == 0
