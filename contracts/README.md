@@ -1,0 +1,24 @@
+# Beispielantworten
+
+Echte Antworten des Backends, damit das Frontend ohne laufendes Backend arbeiten kann.
+`bars.AAPL.json` ist auf 60 Kerzen gekürzt, `news.AAPL.json` enthält einen Platzhalter.
+
+| Befehl | Aufruf | Parameter |
+|---|---|---|
+| Suche | `GET /api/search` | `q` |
+| DES | `GET /api/profile/{symbol}` | |
+| GP | `GET /api/bars/{symbol}` | `interval` 1d, 1wk · `range` 1mo, 3mo, 6mo, 1y, 2y, 5y |
+| FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
+| CN | `GET /api/news/{symbol}` | `limit` 1-200 |
+| W | `WS /ws/quotes` | siehe `ws-quotes.json` |
+
+- Fehler kommen als `{"detail": ...}`. Bei Status 422 ist `detail` eine Liste, sonst ein Text.
+- Jedes Feld kann `null` sein. Dann einen Strich zeigen, keine 0.
+- Browser-Zugriff ist nur von `http://localhost:3000` und `http://127.0.0.1:3000` erlaubt.
+- DES: `market` enthält Kurs und Kennzahlen mit eigener Quelle und eigenem Zeitstempel. Ist Finnhub
+  nicht erreichbar, ist `market` `null`. `changePercent` und `dividendYieldPercent` sind Prozentwerte.
+- FA: Kennzahlen unter `ratios` sind Anteile (0.45 = 45 %). Wachstum vergleicht mit dem gleichen
+  Zeitraum im Vorjahr. `returnOnEquity` ist bei Quartalen `null`.
+- GP: Kurse sind um Splits und Dividenden bereinigt. Krypto als `BTC/USD`.
+- W: `{"subscribe": [...]}` oder `{"unsubscribe": [...]}` senden. Antworten haben `type` `quote` oder
+  `error`. Höchstens 50 Aktien gleichzeitig.

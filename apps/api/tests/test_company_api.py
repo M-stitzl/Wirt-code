@@ -41,6 +41,6 @@ def test_envelope_symbol_and_cache(api):
 def test_errors(api):
     client, _, down = api
     assert client.get("/api/fundamentals/NOPE").status_code == 404
-    assert client.get("/api/fundamentals/BRK-B?period=quarterly").status_code == 422
+    assert client.get("/api/fundamentals/BRK-B?period=monthly").status_code == 422
     down.append(True)
     assert client.get("/api/fundamentals/BRK-B").status_code == 502

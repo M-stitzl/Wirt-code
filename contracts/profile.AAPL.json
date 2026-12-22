@@ -40,6 +40,7 @@
     },
     "latestAnnual": {
       "fiscalYear": 2026,
+      "fiscalQuarter": null,
       "periodEnd": "2026-09-26",
       "items": {
         "revenue": {
@@ -48,7 +49,8 @@
             "RevenueFromContractWithCustomerExcludingAssessedTax"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "costOfRevenue": {
           "value": 245232000000,
@@ -56,7 +58,8 @@
             "CostOfGoodsAndServicesSold"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "grossProfit": {
           "value": 233602000000,
@@ -64,7 +67,8 @@
             "GrossProfit"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "researchAndDevelopment": {
           "value": 45765000000,
@@ -72,7 +76,8 @@
             "ResearchAndDevelopmentExpense"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "operatingIncome": {
           "value": 158063000000,
@@ -80,7 +85,8 @@
             "OperatingIncomeLoss"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "netIncome": {
           "value": 132175000000,
@@ -88,7 +94,8 @@
             "NetIncomeLoss"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "operatingCashFlow": {
           "value": 145097000000,
@@ -96,7 +103,8 @@
             "NetCashProvidedByUsedInOperatingActivities"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "capitalExpenditure": {
           "value": 9041000000,
@@ -104,7 +112,8 @@
             "PaymentsToAcquirePropertyPlantAndEquipment"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "cash": {
           "value": 36305000000,
@@ -112,7 +121,8 @@
             "CashAndCashEquivalentsAtCarryingValue"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "currentAssets": {
           "value": 173857000000,
@@ -120,7 +130,8 @@
             "AssetsCurrent"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "totalAssets": {
           "value": 404548000000,
@@ -128,7 +139,8 @@
             "Assets"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "currentLiabilities": {
           "value": 169915000000,
@@ -136,7 +148,8 @@
             "LiabilitiesCurrent"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "totalLiabilities": {
           "value": 292455000000,
@@ -144,7 +157,8 @@
             "Liabilities"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "equity": {
           "value": 112093000000,
@@ -152,7 +166,8 @@
             "StockholdersEquity"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "epsDiluted": {
           "value": 8.98,
@@ -160,7 +175,8 @@
             "EarningsPerShareDiluted"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "sharesDiluted": {
           "value": 14720306000.0,
@@ -168,7 +184,8 @@
             "WeightedAverageNumberOfDilutedSharesOutstanding"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": false
         },
         "freeCashFlow": {
           "value": 136056000000,
@@ -177,7 +194,8 @@
             "PaymentsToAcquirePropertyPlantAndEquipment"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": true
         },
         "totalDebt": {
           "value": 80111000000,
@@ -187,7 +205,8 @@
             "CommercialPaper"
           ],
           "filed": "2026-11-03",
-          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+          "derived": true
         }
       },
       "ratios": {
@@ -202,9 +221,26 @@
         "currentRatio": 1.0231998352117235
       }
     },
-    "currency": "USD"
+    "currency": "USD",
+    "market": {
+      "price": 341.54,
+      "change": -0.47,
+      "changePercent": -0.1374,
+      "previousClose": 342.01,
+      "marketCap": 4953003500000.0,
+      "peTTM": 37.4731,
+      "psTTM": 10.3439,
+      "priceToBook": 44.0587,
+      "epsTTM": 8.974499999999999,
+      "beta": 1.0997626,
+      "dividendYieldPercent": 0.3174,
+      "high52Week": 360.83,
+      "low52Week": 243.42,
+      "source": "finnhub",
+      "asOf": "2026-12-22T21:00:00Z"
+    }
   },
   "source": "sec",
-  "asOf": "2026-12-22T21:47:23Z",
+  "asOf": "2026-12-22T22:02:17Z",
   "delayed": false
 }

@@ -15,7 +15,7 @@ arbeitest. Änderungen an `contracts/` vorher mit allen absprechen.
 - `GET /api/search?q=apple`
 - `GET /api/profile/{symbol}`
 - `GET /api/bars/{symbol}?interval=1d&range=1y`
-- `GET /api/fundamentals/{symbol}?period=annual`
+- `GET /api/fundamentals/{symbol}?period=annual` oder `period=quarterly`
 - `GET /api/news/{symbol}`
 - `WS /ws/quotes`, Client sendet `{"subscribe": ["AAPL", "BTC/USD"]}`
 
@@ -40,9 +40,12 @@ Jede REST-Antwort: `{"data": ..., "source": "sec", "asOf": "2026-12-22T21:00:00Z
 - Start: `uv run uvicorn main:app --reload --port 8000`, Doku unter http://127.0.0.1:8000/docs
 - Unter Windows `127.0.0.1` statt `localhost` verwenden, `localhost` kostet rund 2 Sekunden je Abruf.
 - Prüfen: `uv run pytest -q` und `uv run ruff check .`
+- Echte Quellen prüfen (Netz und Keys nötig, nicht in der CI): `uv run pytest -q -m live`
 
 ## SEC-Daten
-- `period=annual` ist der einzige Zeitraum. `asOf=YYYY-MM-DD` liefert den Stand, der an dem Tag
+- `period=annual` (mit `years`) und `period=quarterly` (mit `quarters`). `asOf=YYYY-MM-DD` liefert den Stand, der an dem Tag
   bekannt war. Backtests und Modelltraining müssen das nutzen, sonst fließt Zukunftswissen ein.
 - Gewinn je Aktie und Aktienzahl sind um Splits bereinigt.
+- `derived: true` markiert berechnete Werte: Rohertrag, freier Cashflow, Schulden sowie Quartale,
+  die nur kumuliert gemeldet wurden (vor allem Q4). Gewinn je Aktie wird für Q4 nie berechnet.
 - Fehlende Posten sind `null`. Firmen mit IFRS-Abschluss (z. B. TSM) werden noch nicht unterstützt.

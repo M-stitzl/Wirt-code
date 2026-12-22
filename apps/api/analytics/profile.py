@@ -1,8 +1,9 @@
 """Stammdaten für DES aus den SEC-Daten."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+from contract import stamp
 from providers.sec import filing_url
 
 
@@ -44,4 +45,26 @@ def company_profile(symbol: str, submissions: dict) -> dict[str, Any]:
         "industry": submissions.get("sicDescription") or None,
         "fiscalYearEnd": f"{fiscal_end[:2]}-{fiscal_end[2:]}" if len(fiscal_end) == 4 else None,
         "recentFilings": filings[:5],
+    }
+
+
+def market_snapshot(quote: dict, metrics: dict) -> dict[str, Any]:
+    """Kurs und Kennzahlen von Finnhub, mit eigener Quelle und eigenem Zeitstempel."""
+    millions = metrics.get("marketCapitalization")
+    return {
+        "price": quote["c"],
+        "change": quote["d"],
+        "changePercent": quote["dp"],
+        "previousClose": quote["pc"],
+        "marketCap": millions * 1e6 if millions else None,
+        "peTTM": metrics.get("peTTM"),
+        "psTTM": metrics.get("psTTM"),
+        "priceToBook": metrics.get("pbQuarterly"),
+        "epsTTM": metrics.get("epsTTM"),
+        "beta": metrics.get("beta"),
+        "dividendYieldPercent": metrics.get("currentDividendYieldTTM"),
+        "high52Week": metrics.get("52WeekHigh"),
+        "low52Week": metrics.get("52WeekLow"),
+        "source": "finnhub",
+        "asOf": stamp(datetime.fromtimestamp(quote["t"], UTC)),
     }

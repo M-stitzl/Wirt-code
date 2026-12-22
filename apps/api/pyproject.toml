@@ -5,8 +5,11 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.168.4",
     "httpx>=0.29.0",
+    "pandas>=3.1.2",
     "python-dotenv>=1.2.4",
     "uvicorn[standard]>=0.58.0",
+    "websockets>=17.4",
+    "yfinance>=1.9.0",
 ]
 
 [dependency-groups]
@@ -18,6 +21,8 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = ["live: ruft echte Datenquellen auf (Netz und API-Keys nötig)"]
+addopts = "-m 'not live'"
 
 [tool.ruff]
 line-length = 100

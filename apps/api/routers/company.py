@@ -6,10 +6,13 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 
-from analytics.fundamentals import NoFundamentals, annual_fundamentals
-from analytics.profile import company_profile, shares_outstanding
+from analytics.fundamentals import NoFundamentals, annual_fundamentals, quarterly_fundamentals
+from analytics.profile import company_profile, market_snapshot, shares_outstanding
 from contract import envelope
+from providers.errors import MarketError
+from providers.finnhub import FinnhubClient
 from providers.sec import SecClient, SecNotFound
+from routers.market import Finnhub
 
 router = APIRouter(prefix="/api")
 
@@ -27,24 +30,40 @@ Sec = Annotated[SecClient, Depends(get_sec)]
 async def fundamentals(
     symbol: Symbol,
     sec: Sec,
-    period: Literal["annual"] = "annual",
+    period: Literal["annual", "quarterly"] = "annual",
     years: Annotated[int, Query(ge=1, le=15)] = 5,
+    quarters: Annotated[int, Query(ge=1, le=40)] = 8,
     as_of: Annotated[date | None, Query(alias="asOf")] = None,
 ) -> dict[str, Any]:
     facts = await sec.company_facts(await sec.cik(symbol))
-    result = await asyncio.to_thread(annual_fundamentals, facts.data, years, as_of)
+    if period == "quarterly":
+        build, count = quarterly_fundamentals, quarters
+    else:
+        build, count = annual_fundamentals, years
+    result = await asyncio.to_thread(build, facts.data, count, as_of)
     data = {"symbol": symbol.upper().replace(".", "-"), "name": facts.data["entityName"], **result}
     return envelope(data, "sec", facts.fetched_at)
 
 
+async def _market(finnhub: FinnhubClient, symbol: str) -> dict[str, Any] | None:
+    try:
+        quote, metrics = await asyncio.gather(finnhub.quote(symbol), finnhub.metrics(symbol))
+    except MarketError:
+        return None  # Die SEC-Daten bleiben auch ohne Kurs nützlich.
+    return market_snapshot(quote, metrics)
+
+
 @router.get("/profile/{symbol}")
-async def profile(symbol: Symbol, sec: Sec) -> dict[str, Any]:
+async def profile(symbol: Symbol, sec: Sec, finnhub: Finnhub) -> dict[str, Any]:
     cik = await sec.cik(symbol)
-    submissions = await sec.submissions(cik)
+    submissions, market = await asyncio.gather(
+        sec.submissions(cik), _market(finnhub, symbol.upper().replace("-", "."))
+    )
     data = company_profile(symbol, submissions.data)
     data["sharesOutstanding"] = None
     data["latestAnnual"] = None
     data["currency"] = None
+    data["market"] = market
     as_of = submissions.fetched_at
     try:
         facts = await sec.company_facts(cik)
