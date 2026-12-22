@@ -1,7 +1,12 @@
 # Frontend
 
-Oberfläche des Terminals (Next.js). FA und DES (`app/company/`) zeigen echte Daten, sobald
-das Backend auf Port 8000 läuft. Alles andere sind Beispieldaten am Anfang von `app/page.tsx`.
+Oberfläche des Terminals (Next.js). Lokal zeigt sie echte Daten, sobald das Backend auf Port 8000
+läuft; oben rechts steht dann „Backend connected“. Ohne Backend melden die Panels den Fehler, FA und
+DES zeigen gekennzeichnete Beispielwerte. Öffentlich (Vercel) sind alle Daten erfunden („Sample data“).
+
+- `app/page.tsx`: Seite und Befehlszeile · `app/company/`: FA und DES
+- `components/`: Chart, News, Markets, Einschätzung · `lib/api.ts`: Abrufe und Live-Kurse
+- `lib/demo.ts`: Beispieldaten
 
 - Start: `npm ci`, dann `npm run dev`, danach http://127.0.0.1:3000 öffnen
 - Prüfen: `npm run lint` und `npm run build`

@@ -184,29 +184,3 @@ export function ProfilePanel({ symbol, sample }: { symbol: string; sample: React
     </>
   );
 }
-
-/* ---------- Kopfzeile für FA und DES ---------- */
-
-/** Echter Kurs, wenn vorhanden. Beispielkurse stehen nie unmarkiert neben echten Zahlen. */
-export function CompanyQuote({ symbol, sample }: { symbol: string; sample: ReactNode }) {
-  const result = useProfile(symbol);
-  if (result.status === "offline") return sample;
-  const market = result.status === "ready" ? result.data.market : null;
-  if (!market) return <span className="mute">{result.status === "loading" ? "Loading…" : "Price unavailable"}</span>;
-  const { change, changePercent } = market;
-  return (
-    <>
-      <strong>{price(market.price, "USD")}</strong>
-      {change != null && changePercent != null && (
-        <span className={tone(change)}>{signedPercent(changePercent / 100, 2)} ({change >= 0 ? "+" : "-"}{price(Math.abs(change), "USD")})</span>
-      )}
-    </>
-  );
-}
-
-export function CompanySource({ symbol, sample }: { symbol: string; sample: ReactNode }) {
-  const result = useProfile(symbol);
-  if (result.status === "offline") return sample;
-  const market = result.status === "ready" ? result.data.market : null;
-  return <>Source: <b>SEC EDGAR</b>{market && <>, <b>Finnhub</b> <br />Price as of {moment(market.asOf)}</>}</>;
-}

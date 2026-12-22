@@ -50,7 +50,7 @@ const FRESH_MS = 60_000;
 const requests = new Map<string, { at: number; result: Promise<Result<unknown>> }>();
 
 /** Ohne eigene Adresse nur lokal: Eine öffentliche Seite soll nie den Rechner der Besucher anfragen. */
-function apiBase(): string | null {
+export function apiBase(): string | null {
   const configured = process.env.NEXT_PUBLIC_API_URL;
   if (configured) return configured.replace(/\/$/, "");
   return ["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://127.0.0.1:8000" : null;
