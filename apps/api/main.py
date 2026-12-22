@@ -4,11 +4,16 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from analytics.fundamentals import NoFundamentals
+from live import Hub
+from providers.errors import MarketError
+from providers.finnhub import FinnhubClient
 from providers.sec import SecClient, SecError, SecNotFound
-from routers import company
+from providers.yahoo import YahooClient
+from routers import company, market
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -16,12 +21,20 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.sec = SecClient()
+    app.state.finnhub = FinnhubClient()
+    app.state.yahoo = YahooClient()
+    app.state.hub = Hub(app.state.finnhub)
+    app.state.hub.start()
     yield
+    await app.state.hub.stop()
+    await app.state.finnhub.close()
     await app.state.sec.close()
 
 
 app = FastAPI(title="Finanzterminal API", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=market.WEB_ORIGINS, allow_methods=["GET"])
 app.include_router(company.router)
+app.include_router(market.router)
 
 
 @app.exception_handler(SecNotFound)
@@ -33,3 +46,8 @@ async def not_found(_: Request, error: Exception) -> JSONResponse:
 @app.exception_handler(SecError)
 async def sec_failed(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status_code=502)
+
+
+@app.exception_handler(MarketError)
+async def market_failed(_: Request, error: MarketError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=error.status)

@@ -1,0 +1,109 @@
+"""Endpunkte für Suche, GP (Kurshistorie), CN (News) und W (Live-Kurse)."""
+
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, Path, Query, Request, WebSocket, WebSocketDisconnect
+
+from analytics.bars import build_bars
+from contract import envelope, stamp
+from providers.errors import MarketError
+from providers.finnhub import FinnhubClient
+from providers.yahoo import YahooClient
+
+router = APIRouter()
+
+WEB_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+Stock = Annotated[str, Path(pattern=r"^[A-Za-z][A-Za-z0-9.\-]{0,9}$")]
+StockOrPair = Annotated[str, Path(pattern=r"^[A-Za-z][A-Za-z0-9.\-]{0,9}(/[A-Za-z]{3,5})?$")]
+
+
+def get_finnhub(request: Request) -> FinnhubClient:
+    return request.app.state.finnhub
+
+
+def get_yahoo(request: Request) -> YahooClient:
+    return request.app.state.yahoo
+
+
+Finnhub = Annotated[FinnhubClient, Depends(get_finnhub)]
+Yahoo = Annotated[YahooClient, Depends(get_yahoo)]
+
+
+@router.get("/api/search")
+async def search(
+    finnhub: Finnhub, q: Annotated[str, Query(min_length=1, max_length=60)]
+) -> dict[str, Any]:
+    rows = [
+        {"symbol": r["symbol"], "name": r["description"], "type": r.get("type") or None}
+        for r in (await finnhub.search(q.strip()))[:10]
+    ]
+    return envelope(rows, "finnhub", datetime.now(UTC))
+
+
+@router.get("/api/bars/{symbol:path}")
+async def bars(
+    symbol: StockOrPair,
+    yahoo: Yahoo,
+    interval: Literal["1d", "1wk"] = "1d",
+    span: Annotated[Literal["1mo", "3mo", "6mo", "1y", "2y", "5y"], Query(alias="range")] = "1y",
+) -> dict[str, Any]:
+    frame, first = await yahoo.history(symbol.upper(), interval, span)
+    rows = build_bars(frame, first)
+    if not rows:
+        raise MarketError(404, "Keine Kurse in diesem Zeitraum")
+    last = datetime.fromisoformat(rows[-1]["time"]).replace(tzinfo=UTC)
+    return envelope(rows, "yfinance", last, delayed=True)
+
+
+@router.get("/api/news/{symbol}")
+async def news(
+    symbol: Stock, finnhub: Finnhub, limit: Annotated[int, Query(ge=1, le=200)] = 40
+) -> dict[str, Any]:
+    items = [
+        n
+        for n in await finnhub.news(symbol.upper())
+        if str(n.get("url")).startswith(("https://", "http://"))
+    ]
+    items.sort(key=lambda n: n["datetime"], reverse=True)
+    rows = [
+        {
+            "id": n["id"],
+            "headline": n["headline"],
+            "summary": n.get("summary") or None,
+            "publisher": n.get("source") or None,
+            "url": n["url"],
+            "publishedAt": stamp(datetime.fromtimestamp(n["datetime"], UTC)),
+        }
+        for n in items[:limit]
+    ]
+    return envelope(rows, "finnhub", datetime.now(UTC))
+
+
+@router.websocket("/ws/quotes")
+async def quotes(ws: WebSocket) -> None:
+    # CORS gilt nicht für WebSockets, deshalb fremde Webseiten hier abweisen.
+    origin = ws.headers.get("origin")
+    if origin and origin not in WEB_ORIGINS:
+        await ws.close(code=1008)
+        return
+    await ws.accept()
+    hub = ws.app.state.hub
+    hub.join(ws)
+    try:
+        while True:
+            try:
+                message = await ws.receive_json()
+            except ValueError:
+                continue
+            if not isinstance(message, dict):
+                continue
+            if isinstance(message.get("subscribe"), list):
+                await hub.subscribe(ws, message["subscribe"])
+            if isinstance(message.get("unsubscribe"), list):
+                await hub.unsubscribe(ws, message["unsubscribe"])
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        await hub.leave(ws)
