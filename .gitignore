@@ -23,6 +23,8 @@ node_modules/
 out/
 coverage/
 next-env.d.ts
+# Erzeugt "next dev" bei jedem Start neu
+apps/web/AGENTS.md
 *.tsbuildinfo
 .vercel/
 npm-debug.log*

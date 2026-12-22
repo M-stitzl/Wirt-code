@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, PointerEvent } from "react";
+import { CompanyQuote, CompanySource, FundamentalsPanel, KeyFigures, ProfilePanel } from "./company/panels";
 
 /* ---------- Beispieldaten: später durch die API ersetzen ---------- */
 
@@ -349,7 +350,7 @@ function Insight({ symbol }: { symbol: string }) {
     <>
       <p>{SECURITIES[symbol].name} trades <strong>{place(sma50)}</strong> its 50-day average and <strong>{place(sma200)}</strong> its 200-day average.</p>
       <span className={`verdict ${["down", "mute", "up"][above]}`}><Icon name="check" />Trend: {trend}</span>
-      <p className="hint">Rule: price against both averages. Not a forecast, not investment advice.</p>
+      <p className="hint">Sample prices. Rule: price against both averages. Not a forecast, not investment advice.</p>
     </>
   );
 }
@@ -511,6 +512,16 @@ export default function Home() {
   const dollars = security.price - security.price / (1 + security.day / 100);
   const sources: Record<Exclude<Command, "W">, string> = { GP: "yfinance", DES: "Finnhub, SEC", FA: "SEC EDGAR", CN: "Finnhub" };
 
+  const isCrypto = symbol === "BTC-USD";
+  const hasCompanyData = !isCrypto && (command === "FA" || command === "DES");
+  const sampleQuote = (
+    <>
+      <strong>${num(security.price)}</strong>
+      <span className={tone(security.day)}>{change(security.day)} ({dollars >= 0 ? "+" : "-"}${num(Math.abs(dollars))})</span>
+    </>
+  );
+  const sampleSource = <>Source: <b>{sources[command]}</b> (planned)<br /> Sample, Dec 22, 21:00 UTC</>;
+
   const watchPanel = (full: boolean) => (
     <section className="panel">
       <div className="title">
@@ -544,6 +555,7 @@ export default function Home() {
         </table>
       </div>
       {!watchlist.length && <p className="mute">Your watchlist is empty. Add a symbol with +.</p>}
+      {watchlist.length > 0 && <p className="hint">Sample prices.</p>}
     </section>
   );
 
@@ -617,11 +629,10 @@ export default function Home() {
                     <div>
                       <h1>{security.name.toUpperCase()} ({symbol})</h1>
                       <div className="quote n">
-                        <strong>${num(security.price)}</strong>
-                        <span className={tone(security.day)}>{change(security.day)} ({dollars >= 0 ? "+" : "-"}${num(Math.abs(dollars))})</span>
+                        {hasCompanyData ? <CompanyQuote symbol={symbol} sample={sampleQuote} /> : sampleQuote}
                       </div>
                     </div>
-                    <div className="source">Source: <b>{sources[command]}</b> (planned)<br /> Sample, Dec 22, 21:00 UTC</div>
+                    <div className="source">{hasCompanyData ? <CompanySource symbol={symbol} sample={sampleSource} /> : sampleSource}</div>
                   </header>
                   {command === "GP" ? (
                     <div className="body">
@@ -632,8 +643,8 @@ export default function Home() {
                     </div>
                   ) : (
                     <div className="body text">
-                      {command === "DES" && <Profile symbol={symbol} />}
-                      {command === "FA" && <Facts symbol={symbol} />}
+                      {command === "DES" && (isCrypto ? <Profile symbol={symbol} /> : <ProfilePanel symbol={symbol} sample={<Profile symbol={symbol} />} />)}
+                      {command === "FA" && (isCrypto ? <Facts symbol={symbol} /> : <FundamentalsPanel symbol={symbol} sample={<Facts symbol={symbol} />} />)}
                       {command === "CN" && <NewsList symbol={symbol} count={4} />}
                     </div>
                   )}
@@ -643,8 +654,7 @@ export default function Home() {
               <div className="low">
                 <section className="panel">
                   <div className="title"><Icon name="Markets" /><h2>Key fundamentals</h2></div>
-                  <Facts symbol={symbol} />
-                  <p className="hint">Sample figures, not taken from filings.</p>
+                  {isCrypto ? <Facts symbol={symbol} /> : <KeyFigures symbol={symbol} sample={<Facts symbol={symbol} />} />}
                 </section>
                 <section className="panel">
                   <div className="title"><Icon name="News" /><h2>Company news</h2><button type="button" onClick={() => run(`${symbol} CN`)}>Show all →</button></div>
