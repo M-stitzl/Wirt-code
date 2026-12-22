@@ -40,7 +40,8 @@ Jede REST-Antwort: `{"data": ..., "source": "sec", "asOf": "2026-12-22T21:00:00Z
 - Lightweight Charts verlangt einen sichtbaren Hinweis auf TradingView.
 - Nur persönliche Nutzung: Die Gratislizenzen decken keine öffentliche Website ab.
 
-## Backend starten und prüfen (in `apps/api/`)
+## Starten und prüfen
+- Alles zusammen unter Windows: `start.bat` (Anleitung in `README.md`). Die folgenden Befehle gelten in `apps/api/`.
 - Start: `uv run uvicorn main:app --reload --port 8000`, Doku unter http://127.0.0.1:8000/docs
 - Unter Windows `127.0.0.1` statt `localhost` verwenden, `localhost` kostet rund 2 Sekunden je Abruf.
 - Prüfen: `uv run pytest -q` und `uv run ruff check .`

@@ -1,0 +1,22 @@
+# Finanzterminal
+
+Ticker und Befehl eintippen, Enter, Ergebnis im Panel. Echte Daten gibt es nur lokal, die Seite auf
+Vercel zeigt Beispieldaten.
+
+## Starten (Windows)
+
+1. Einmalig in PowerShell installieren:
+   ```
+   winget install --id astral-sh.uv -e
+   winget install --id OpenJS.NodeJS.LTS -e
+   ```
+2. `start.bat` doppelklicken. Beim ersten Mal wird `.env` angelegt und geöffnet: dort
+   `FINNHUB_API_KEY` und `SEC_USER_AGENT` eintragen, speichern und `start.bat` erneut starten.
+3. Der Browser öffnet http://127.0.0.1:3000. Oben rechts steht „Backend connected“.
+
+Beenden: Strg+C oder das Fenster schließen.
+
+Jeder nutzt seinen eigenen kostenlosen Key von https://finnhub.io, weil Finnhub das Teilen von Daten
+nicht erlaubt. `.env` nie weitergeben oder einchecken.
+
+Regeln und Aufbau: [CLAUDE.md](CLAUDE.md) · API-Antworten: [contracts/README.md](contracts/README.md)
