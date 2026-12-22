@@ -19,6 +19,7 @@ Echte Antworten des Backends, damit das Frontend ohne laufendes Backend arbeiten
   nicht erreichbar, ist `market` `null`. `changePercent` und `dividendYieldPercent` sind Prozentwerte.
 - FA: Kennzahlen unter `ratios` sind Anteile (0.45 = 45 %). Wachstum vergleicht mit dem gleichen
   Zeitraum im Vorjahr. `returnOnEquity` ist bei Quartalen `null`.
+- FA: `knownAsOf` ist der Stichtag aus `asOf`, ohne Angabe `null`. Unbekannte Parameter ergeben 422.
 - GP: Kurse sind um Splits und Dividenden bereinigt. Krypto als `BTC/USD`.
 - W: `{"subscribe": [...]}` oder `{"unsubscribe": [...]}` senden. Antworten haben `type` `quote` oder
   `error`. Höchstens 50 Aktien gleichzeitig.

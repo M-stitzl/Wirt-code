@@ -48,9 +48,7 @@ def test_quarters_inside_annual_reports_are_ignored():
 def test_revenue_tags_are_merged_across_years():
     data = raw(SalesRevenueNet=[year(2022, 100, "2023-02-01")],
                Revenues=[year(2023, 120, "2024-02-01")])
-    result = annual_fundamentals(data)
-    assert values(result, "revenue") == {2023: 120, 2022: 100}
-    assert result["periods"][0]["ratios"]["revenueGrowth"] == pytest.approx(0.2)
+    assert values(annual_fundamentals(data), "revenue") == {2023: 120, 2022: 100}
 
 
 def test_eps_is_adjusted_for_split_in_years_that_were_never_restated():

@@ -14,7 +14,9 @@ def shares_outstanding(raw_facts: dict, today: date) -> dict[str, Any] | None:
     if not rows:
         return None
     newest = max(rows, key=lambda r: (r["end"], r["filed"]))
-    if date.fromisoformat(newest["end"]) < today - timedelta(days=200):
+    # Ausländische Firmen melden die Zahl nur einmal im Jahr.
+    yearly = newest["form"].startswith(("20-F", "40-F"))
+    if date.fromisoformat(newest["end"]) < today - timedelta(days=460 if yearly else 200):
         return None
     return {
         "value": newest["val"],

@@ -44,3 +44,13 @@ def test_errors(api):
     assert client.get("/api/fundamentals/BRK-B?period=monthly").status_code == 422
     down.append(True)
     assert client.get("/api/fundamentals/BRK-B").status_code == 502
+
+
+def test_query_parameters_reach_the_calculation(api):
+    client, _, _ = api
+    path = "/api/fundamentals/BRK-B"
+    assert client.get(f"{path}?asOf=2024-01-31").status_code == 404  # noch nichts gemeldet
+    data = client.get(f"{path}?asOf=2024-02-01").json()["data"]
+    assert (data["knownAsOf"], len(data["periods"])) == ("2024-02-01", 1)
+    assert client.get(path).json()["data"]["knownAsOf"] is None
+    assert client.get(f"{path}?asof=2024-01-31").status_code == 422
