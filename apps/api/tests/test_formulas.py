@@ -75,8 +75,8 @@ def test_minority_share_is_removed():
     assert period["items"]["equity"]["value"] == 600
 
 
-def quarter(start, end, val, filed):
-    return {"start": start, "end": end, "val": val, "filed": filed, "accn": filed, "form": "10-Q"}
+def quarter(start, end, val, filed, form="10-Q"):
+    return {"start": start, "end": end, "val": val, "filed": filed, "accn": filed, "form": form}
 
 
 def factor(filed, shares, eps=()):
@@ -109,3 +109,44 @@ def test_corrected_share_count_is_no_split():
     shares = [quarter(*period, 1000, "2023-05-01"), quarter(*period, 100, "2024-05-01")]
     eps = [quarter(*period, 2.5, "2023-05-01"), quarter(*period, 2.5, "2024-05-01")]
     assert factor("2023-05-01", shares, eps) == 1
+
+
+def test_amendment_on_old_basis_does_not_repeat_the_split():
+    period = ("2020-01-01", "2020-03-31")
+    rows = [quarter("2019-01-01", "2019-03-31", 100, "2019-05-01"),
+            quarter("2019-01-01", "2019-03-31", 400, "2020-08-01"),
+            quarter("2019-01-01", "2019-03-31", 100, "2020-09-01", "10-K/A"),
+            quarter("2019-01-01", "2019-03-31", 400, "2020-11-01"),
+            quarter(*period, 100, "2020-05-01")]
+    assert factor("2019-05-01", rows) == 4
+
+
+def test_split_and_merger_together_leave_the_basis_unknown():
+    period, other = ("2023-01-01", "2023-03-31"), ("2023-04-01", "2023-06-30")
+    shares = [quarter(*period, 1000, "2023-05-01"), quarter(*period, 92, "2024-05-01"),
+              quarter(*other, 1000, "2023-08-01"), quarter(*other, 100, "2024-08-01")]
+    assert factor("2023-05-01", shares) is None
+
+
+def test_single_corrected_eps_is_no_split():
+    period = ("2009-01-01", "2009-12-31")
+    eps = [quarter(*period, 5.65, "2010-02-01"), quarter(*period, 11.3, "2010-08-01")]
+    assert factor("2010-02-01", [], eps) == 1
+
+
+def test_share_count_in_thousands_is_dropped():
+    shares = {"WeightedAverageNumberOfDilutedSharesOutstanding": [year(2023, 50, F)]}
+    assert company(**shares)["items"]["sharesDiluted"]["value"] == 50
+    shares = {"WeightedAverageNumberOfDilutedSharesOutstanding": [year(2023, 0.05, F)]}
+    assert company(**shares)["items"]["sharesDiluted"] is None
+
+
+def test_interest_reveals_incomplete_debt():
+    assert company(InterestExpense=[year(2023, 10, F)])["items"]["totalDebt"]["value"] == 120
+    assert company(InterestExpense=[year(2023, 70, F)])["items"]["totalDebt"] is None
+
+
+def test_profit_including_minorities_is_not_used():
+    hidden = {"NetIncomeLoss": [], "ProfitLoss": [year(2023, 170, F)]}
+    assert company(**hidden)["items"]["netIncome"]["value"] == 170
+    assert company(**hidden, MinorityInterest=[at(2023, 50, F)])["items"]["netIncome"] is None

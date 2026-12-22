@@ -57,6 +57,15 @@ BASIC_EPS_TAG = "EarningsPerShareBasic"
 BASIC_SHARES_TAG = "WeightedAverageNumberOfSharesOutstandingBasic"
 EQUITY_TAG = "StockholdersEquity"
 EQUITY_WITH_MINORITY_TAG = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+CONTINUING_CASH_FLOW_TAG = "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
+MINORITY_INCOME_TAG = "NetIncomeLossAttributableToNoncontrollingInterest"
+# Diese Posten gelten für einen Zeitraum. Zeilen ohne Beginn sind dort Fehler der Firma.
+FLOW_TAGS = {tag for tags in DURATION_TAGS.values() for tag in tags} | {
+    "GrossProfit",
+    "ProfitLoss",
+    CONTINUING_CASH_FLOW_TAG,
+    MINORITY_INCOME_TAG,
+}
 
 
 class NoFundamentals(Exception):
@@ -72,7 +81,8 @@ def _is_year(days: int) -> bool:
 
 
 def _is_quarter(days: int) -> bool:
-    return 75 <= days <= 105
+    # Bei Costco dauert das vierte Quartal 16 bis 17 Wochen.
+    return 75 <= days <= 125
 
 
 def _close(a: float, b: float, tolerance: float) -> bool:
@@ -120,40 +130,34 @@ class _Facts:
         forms = QUARTERLY_FORMS if self.quarterly else ANNUAL_FORMS
         fits = _is_quarter if self.quarterly else _is_year
         found: dict[str, list[dict]] = defaultdict(list)
-        cumulated: dict[str, list[dict]] = defaultdict(list)
-        for row in self.rows(tag, unit):
-            if row["form"] not in forms:
+        spans: list[dict] = []
+        rows = self.rows(tag, unit)
+        if tag in FLOW_TAGS:
+            rows = _relabel_year_totals(rows)
+        for row in rows:
+            if row["form"] not in forms or ("start" not in row and tag in FLOW_TAGS):
                 continue
             if "start" not in row or fits(_gap(row["start"], row["end"])):
                 found[row["end"]].append({**row, "tag": tag, "basis": (row["accn"],)})
             if "start" in row:
-                cumulated[row["start"]].append(row)
-        if self.quarterly:
-            for end, rows in self._differences(tag, cumulated).items():
-                found.setdefault(end, rows)
-        return dict(found)
-
-    @staticmethod
-    def _differences(tag: str, cumulated: dict[str, list[dict]]) -> dict[str, list[dict]]:
-        """Q4 und Cashflows werden meist nur kumuliert gemeldet: Differenzen bilden."""
-        found: dict[str, list[dict]] = defaultdict(list)
-        for rows in cumulated.values():
-            for total in rows:
-                for before in rows:
-                    if before["filed"] <= total["filed"] and _is_quarter(
-                        _gap(before["end"], total["end"])
-                    ):
-                        found[total["end"]].append(
-                            {
-                                **total,
-                                "val": total["val"] - before["val"],
-                                "tag": tag,
-                                "basis": (total["accn"], before["accn"]),
-                                "before": before["filed"],
-                                "derived": True,
-                            }
-                        )
-        return found
+                spans.append(row)
+        if self.quarterly and tag in FLOW_TAGS:
+            differences = _quarters_from_totals(tag, spans)
+            years = {
+                (row["end"], row["val"])
+                for row in spans
+                if _is_year(_gap(row["start"], row["end"])) and row["val"]
+            }
+            for end in found.keys() | differences.keys():
+                # L3Harris hat Jahreswerte versehentlich als Quartal gekennzeichnet.
+                direct = [row for row in found[end] if (end, row["val"]) not in years]
+                computed = differences.get(end, [])
+                if direct and computed and any(end == year_end for year_end, _ in years):
+                    a, b = _choose(direct)["val"], _choose(computed)["val"]
+                    if abs(a - b) > 0.5 * max(abs(a), abs(b)):
+                        direct = computed = []  # Widerspruch, zum Beispiel GE Ende 2016
+                found[end] = direct or computed
+        return {end: rows for end, rows in found.items() if rows}
 
     def candidates(self, tags: list[str], end: str) -> list[dict]:
         return [row for tag in tags for row in self.reports(tag).get(end, [])]
@@ -210,14 +214,12 @@ class _Facts:
         pairs = [
             (row["val"], old[row["basis"]])
             for row in self.per_share(EPS_TAG, unit, end)
-            if old.get(row["basis"], 0) > 0
+            if row["basis"] in old
         ]
-        if not pairs:
+        if not pairs or pairs[-1][1] <= 0.005:
             return None
         new_eps, old_eps = pairs[-1]
         growth = new_eps / old_eps - 1
-        if old_eps <= 0.005:
-            return None
         # Nach einem Split sind die Werte gröber gerundet. Passt eine ältere Meldung in diesen
         # Rundungsbereich, ist sie genauer (Nvidia 2024: 11,93 / 1,74 statt 1,19 / 0,17).
         low = min((new_eps - 0.005) / (old_eps + d) - 1 for d in (0.005, -0.005))
@@ -231,11 +233,97 @@ class _Facts:
         return bool(self.value("MinorityInterest", end))
 
 
+def _relabel_year_totals(rows: list[dict]) -> list[dict]:
+    """L3Harris hat Jahressummen im 10-K als viertes Quartal gekennzeichnet.
+
+    Erkennbar daran, dass der Wert zu den neun Monaten davor plus einem üblichen Quartal passt.
+    """
+    nine_months = {
+        r["end"]: r for r in rows if "start" in r and 250 <= _gap(r["start"], r["end"]) <= 290
+    }
+
+    def fixed(row: dict) -> dict:
+        if "start" not in row or row["form"] not in ANNUAL_FORMS:
+            return row
+        if not _is_quarter(_gap(row["start"], row["end"])):
+            return row
+        before = next(
+            (r for end, r in nine_months.items() if abs(_gap(end, row["start"])) <= 5), None
+        )
+        if before is None or before["val"] <= 0:
+            return row
+        usual = before["val"] / 3
+        if abs(row["val"] - before["val"] - usual) < 0.5 * usual:
+            return {**row, "start": before["start"]}
+        return row
+
+    return [fixed(row) for row in rows]
+
+
+def _quarters_from_totals(tag: str, rows: list[dict]) -> dict[str, list[dict]]:
+    """Q4 und Cashflows werden meist nur kumuliert gemeldet: Differenzen bilden.
+
+    Beide Werte müssen auf demselben Stand sein. Pfizers Jahresbericht 2020 zeigt den Umsatz
+    ohne die abgespaltene Sparte Upjohn, die neun Monate davor enthalten sie noch.
+    """
+    by_period: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    by_report: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        by_period[row["start"], row["end"]].append(row)
+        by_report[row["filed"]].append(row)
+
+    def change(row: dict) -> float:
+        """Änderung gegenüber der vorigen Meldung, notfalls am Vergleichswert des Vorjahres."""
+        days = _gap(row["start"], row["end"])
+        same_length = [
+            r
+            for r in by_report[row["filed"]]
+            if abs(_gap(r["start"], r["end"]) - days) <= 10 and r["end"] <= row["end"]
+        ]
+        for current in sorted(same_length, key=lambda r: r["end"], reverse=True):
+            earlier = [
+                r["val"]
+                for r in by_period[current["start"], current["end"]]
+                if r["filed"] < row["filed"]
+            ]
+            if earlier:
+                return current["val"] / earlier[-1] if earlier[-1] else 1.0
+        return 1.0
+
+    found: dict[str, list[dict]] = defaultdict(list)
+    by_start: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        by_start[row["start"]].append(row)
+    for group in by_start.values():
+        for total in group:
+            for before in group:
+                if not _is_quarter(_gap(before["end"], total["end"])):
+                    continue
+                # Nur aufeinanderfolgende Berichte, keine Meldungen aus verschiedenen Jahren.
+                if not 0 <= _gap(before["filed"], total["filed"]) <= 200:
+                    continue
+                total_change = change(total)
+                if abs(total_change - 1) > 0.005 and not _close(
+                    total_change, change(before), 0.05
+                ):
+                    continue
+                found[total["end"]].append(
+                    {
+                        **total,
+                        "val": total["val"] - before["val"],
+                        "tag": tag,
+                        "basis": (total["accn"], before["accn"]),
+                        "before": before["filed"],
+                        "derived": True,
+                    }
+                )
+    return found
+
+
 def _choose(rows: list[dict], first_tag: bool = False) -> dict | None:
     """Neueste Meldung, bei gleichem Datum die zuerst genannte Bezeichnung.
 
-    Bei berechneten Quartalen gilt die erste Meldung mit dem damals neuesten Vorwert: So
-    mischen sich keine Zahlen von vor und nach einer späteren Korrektur.
+    Gemeldete Werte gehen berechneten Quartalen vor.
     """
     if not rows:
         return None
@@ -244,8 +332,7 @@ def _choose(rows: list[dict], first_tag: bool = False) -> dict | None:
     direct = [r for r in rows if "before" not in r]
     if direct:
         return max(direct, key=lambda r: r["filed"])
-    first = min(r["filed"] for r in rows)
-    return max((r for r in rows if r["filed"] == first), key=lambda r: r.get("before", ""))
+    return max(rows, key=lambda r: (r["filed"], r["before"]))
 
 
 def _gross_profit(facts: _Facts, end: str) -> dict | None:
@@ -257,13 +344,18 @@ def _gross_profit(facts: _Facts, end: str) -> dict | None:
     return reported or computed
 
 
+def _cash_flow_tags(facts: _Facts, end: str) -> list[str]:
+    """Disney meldet zeitweise nur den Cashflow der fortgeführten Geschäfte."""
+    total = DURATION_TAGS["operatingCashFlow"]
+    return total if facts.candidates(total, end) else [CONTINUING_CASH_FLOW_TAG]
+
+
 def _net_income(facts: _Facts, end: str) -> dict | None:
     """Gewinn der Aktionäre. `ProfitLoss` enthält auch den Anteil der Minderheiten."""
     row = facts.pick(DURATION_TAGS["netIncome"], end)
     if row:
         return row
-    minority = ["NetIncomeLossAttributableToNoncontrollingInterest"]
-    row = facts.difference(["ProfitLoss"], minority, end)
+    row = facts.difference(["ProfitLoss"], [MINORITY_INCOME_TAG], end)
     if row is None and not facts.has_minority(end):
         row = facts.pick(["ProfitLoss"], end)
     return row
@@ -289,16 +381,28 @@ def _add(*rows: dict | None) -> dict | None:
 
 
 def _total_debt(facts: _Facts, end: str) -> dict | None:
-    """Finanzschulden ohne Leasing. Ist unklar, was ein Posten umfasst, bleibt es bei None."""
+    """Finanzschulden. Ist unklar, was ein Posten umfasst, bleibt es bei None.
+
+    Leasing ist nur enthalten, wenn die Firma es nicht trennt, erkennbar an den `tags`.
+    """
 
     def get(tag: str) -> dict | None:
         return facts.pick([tag], end)
 
     noncurrent, current = get("LongTermDebtNoncurrent"), get("LongTermDebtCurrent")
     all_current, long_term = get("DebtCurrent"), get("LongTermDebt")
-    short = get("ShortTermBorrowings") or _add(
-        get("CommercialPaper"), get("OtherShortTermBorrowings")
-    )
+    if not current:
+        current = get("LongTermDebtAndCapitalLeaseObligationsCurrent")
+    if not noncurrent and not long_term and (current or all_current):
+        noncurrent = get("LongTermDebtAndCapitalLeaseObligations")
+
+    short = get("ShortTermBorrowings")
+    if not short:
+        paper, other = get("CommercialPaper"), get("OtherShortTermBorrowings")
+        # Apple meldet denselben Betrag teils unter beiden Namen.
+        short = paper if paper and other and paper["val"] == other["val"] else _add(paper, other)
+    if short and current and short["val"] == current["val"]:
+        short = None  # AMD: derselbe Betrag unter zwei Namen
 
     if noncurrent and all_current:
         debt = _add(noncurrent, all_current)
@@ -319,10 +423,21 @@ def _total_debt(facts: _Facts, end: str) -> dict | None:
         debt = _add(long_term, short) if long_term else None
 
     # Ford meldet unter diesen Namen nur einen Bruchteil: Die Zinsen verraten es.
-    interest = facts.value("InterestExpense", end)
+    interest = _yearly_interest(facts, end)
     if debt and interest and interest > 0.5 * debt["val"] > 0:
         return None
     return debt
+
+
+def _yearly_interest(facts: _Facts, end: str) -> float | None:
+    rows = [
+        row
+        for row in facts.rows("InterestExpense")
+        if "start" in row
+        and _is_year(_gap(row["start"], row["end"]))
+        and 0 <= _gap(row["end"], end) < 350
+    ]
+    return max(rows, key=lambda r: (r["end"], r["filed"]))["val"] if rows else None
 
 
 def _long_term_debt_includes_current(facts: _Facts, end: str) -> bool | None:
@@ -412,14 +527,14 @@ def _fundamentals(raw: dict, count: int, as_of: date | None, quarterly: bool) ->
         equity = _equity(facts, end)
         items = {name: item(facts.pick(tags, end)) for name, tags in DURATION_TAGS.items()}
         items |= {name: item(facts.pick(tags, end)) for name, tags in INSTANT_TAGS.items()}
+        cash_flow_tags = _cash_flow_tags(facts, end)
         items |= {
+            "operatingCashFlow": item(facts.pick(cash_flow_tags, end)),
             "netIncome": item(net_income),
             "equity": item(equity),
             "grossProfit": item(_gross_profit(facts, end)),
             "freeCashFlow": item(
-                facts.difference(
-                    DURATION_TAGS["operatingCashFlow"], DURATION_TAGS["capitalExpenditure"], end
-                )
+                facts.difference(cash_flow_tags, DURATION_TAGS["capitalExpenditure"], end)
             ),
             "totalDebt": item(_total_debt(facts, end)),
             **per_share_items(end, net_income),
