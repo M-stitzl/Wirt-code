@@ -38,6 +38,11 @@ class FinnhubClient:
         found = await self._get(HOUR, "stock/metric", symbol=symbol, metric="all")
         return found.get("metric") or {}
 
+    async def peers(self, symbol: str) -> list[str]:
+        """Firmen derselben Teilbranche, oft auch die Firma selbst."""
+        found = await self._get(24 * HOUR, "stock/peers", symbol=symbol, grouping="subIndustry")
+        return [name for name in found or [] if isinstance(name, str)]
+
     async def news(self, symbol: str, days: int = 14) -> list[dict[str, Any]]:
         today = datetime.now(UTC).date()
         span = {"from": str(today - timedelta(days=days)), "to": str(today)}
