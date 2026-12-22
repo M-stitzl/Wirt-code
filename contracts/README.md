@@ -4,7 +4,7 @@ Antworten im echten Format, damit das Frontend ohne laufendes Backend arbeiten k
 
 **Kurse, Marktkennzahlen und News sind erfunden**, weil Yahoo und Finnhub nur persönliche Nutzung
 erlauben und dieses Repo öffentlich ist. Bitte keine echten Kursdaten einchecken. Die
-Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Kerzen gekürzt.
+Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitreihen in `portfolio.json` sind auf 60 Tage gekürzt.
 
 | Befehl | Aufruf | Parameter |
 |---|---|---|
@@ -13,6 +13,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Ker
 | DES | `GET /api/profile/{symbol}` | |
 | GP | `GET /api/bars/{symbol}` | `interval` 1d, 1wk · `range` 1mo, 3mo, 6mo, 1y, 2y, 5y |
 | COMP | `GET /api/compare` | `symbols` 1-6, mit Komma getrennt · `range` wie GP · `benchmark` true, false |
+| PORT | `GET /api/portfolio` | `positions` 1-20 als `AAPL:10,BTC/USD:0.5` (Stückzahl mit Punkt) · `range` wie GP |
 | FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
 | CN | `GET /api/news/{symbol}` | `limit` 1-200 |
 | W | `WS /ws/quotes` | siehe `ws-quotes.json` |
@@ -34,6 +35,13 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Ker
   der den Zeitraum verkürzt, etwa nach einem Börsengang. Nicht ladbare Werte stehen in `missing`.
 - COMP: `annualizedReturn` ist unter einem Jahr `null`. `volatility` ist aufs Jahr hochgerechnet,
   `excessReturn` ist der Abstand zum Index.
+- PORT: Es wird nichts gespeichert, das Frontend schickt die Positionen jedes Mal mit. Alles in USD.
+  Lässt sich eine Position nicht laden, kommt ein Fehler, weil der Depotwert sonst falsch wäre.
+- PORT: `performance` und `values` zeigen, wie sich die heutigen Stückzahlen entwickelt hätten, wenn man
+  sie die ganze Zeit gehalten hätte. Das ist nicht die echte Rendite, denn Kaufdaten kennen wir nicht.
+- PORT: `risk` rechnet mit der heutigen Gewichtung. `var95.amount` = 100 heißt: An 95 von 100 Tagen
+  lag der Tagesverlust unter 100 $. `expectedShortfall95` ist der mittlere Verlust an den übrigen
+  Tagen. Werte sind `null`, wenn zu wenige Tage vorliegen (`var99` braucht rund ein Jahr).
 - W: `change` und `changePercent` sind kurz `null`, wenn ein neuer Handelstag beginnt und der
   Schlusskurs vom Vortag noch lädt. Kurse vor und nach der Börsenzeit sind enthalten.
 - W: `{"subscribe": [...]}` oder `{"unsubscribe": [...]}` senden. Antworten haben `type` `quote` oder
