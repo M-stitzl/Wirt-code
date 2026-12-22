@@ -4,7 +4,7 @@ import asyncio
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from analytics.fundamentals import NoFundamentals, annual_fundamentals, quarterly_fundamentals
 from analytics.profile import company_profile, market_snapshot, shares_outstanding
@@ -26,7 +26,14 @@ def get_sec(request: Request) -> SecClient:
 Sec = Annotated[SecClient, Depends(get_sec)]
 
 
-@router.get("/fundamentals/{symbol}")
+def only_known_parameters(request: Request) -> None:
+    """Ein Tippfehler wie `asof` würde sonst unbemerkt Zukunftswissen liefern."""
+    unknown = set(request.query_params) - {"period", "years", "quarters", "asOf"}
+    if unknown:
+        raise HTTPException(422, f"Unbekannte Parameter: {', '.join(sorted(unknown))}")
+
+
+@router.get("/fundamentals/{symbol}", dependencies=[Depends(only_known_parameters)])
 async def fundamentals(
     symbol: Symbol,
     sec: Sec,

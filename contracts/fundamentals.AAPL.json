@@ -4,6 +4,7 @@
     "name": "Apple Inc.",
     "currency": "USD",
     "period": "annual",
+    "knownAsOf": null,
     "splitAdjusted": true,
     "periods": [
       {
@@ -24,15 +25,6 @@
             "value": 245232000000,
             "tags": [
               "CostOfGoodsAndServicesSold"
-            ],
-            "filed": "2026-11-03",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
-            "derived": false
-          },
-          "grossProfit": {
-            "value": 233602000000,
-            "tags": [
-              "GrossProfit"
             ],
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
@@ -137,19 +129,10 @@
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
             "derived": false
           },
-          "epsDiluted": {
-            "value": 8.98,
+          "grossProfit": {
+            "value": 233602000000,
             "tags": [
-              "EarningsPerShareDiluted"
-            ],
-            "filed": "2026-11-03",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
-            "derived": false
-          },
-          "sharesDiluted": {
-            "value": 14720306000.0,
-            "tags": [
-              "WeightedAverageNumberOfDilutedSharesOutstanding"
+              "GrossProfit"
             ],
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
@@ -175,6 +158,24 @@
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
             "derived": true
+          },
+          "epsDiluted": {
+            "value": 8.98,
+            "tags": [
+              "EarningsPerShareDiluted"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+            "derived": false
+          },
+          "sharesDiluted": {
+            "value": 14720306000,
+            "tags": [
+              "WeightedAverageNumberOfDilutedSharesOutstanding"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+            "derived": false
           }
         },
         "ratios": {
@@ -207,15 +208,6 @@
             "value": 220960000000,
             "tags": [
               "CostOfGoodsAndServicesSold"
-            ],
-            "filed": "2026-11-03",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
-            "derived": false
-          },
-          "grossProfit": {
-            "value": 195201000000,
-            "tags": [
-              "GrossProfit"
             ],
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
@@ -320,19 +312,10 @@
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
             "derived": false
           },
-          "epsDiluted": {
-            "value": 7.46,
+          "grossProfit": {
+            "value": 195201000000,
             "tags": [
-              "EarningsPerShareDiluted"
-            ],
-            "filed": "2026-11-03",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
-            "derived": false
-          },
-          "sharesDiluted": {
-            "value": 15004697000.0,
-            "tags": [
-              "WeightedAverageNumberOfDilutedSharesOutstanding"
+              "GrossProfit"
             ],
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
@@ -358,6 +341,24 @@
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
             "derived": true
+          },
+          "epsDiluted": {
+            "value": 7.46,
+            "tags": [
+              "EarningsPerShareDiluted"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+            "derived": false
+          },
+          "sharesDiluted": {
+            "value": 15004697000,
+            "tags": [
+              "WeightedAverageNumberOfDilutedSharesOutstanding"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+            "derived": false
           }
         },
         "ratios": {
@@ -390,15 +391,6 @@
             "value": 210352000000,
             "tags": [
               "CostOfGoodsAndServicesSold"
-            ],
-            "filed": "2026-11-03",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
-            "derived": false
-          },
-          "grossProfit": {
-            "value": 180683000000,
-            "tags": [
-              "GrossProfit"
             ],
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
@@ -503,19 +495,10 @@
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
             "derived": false
           },
-          "epsDiluted": {
-            "value": 6.08,
+          "grossProfit": {
+            "value": 180683000000,
             "tags": [
-              "EarningsPerShareDiluted"
-            ],
-            "filed": "2026-11-03",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
-            "derived": false
-          },
-          "sharesDiluted": {
-            "value": 15408095000.0,
-            "tags": [
-              "WeightedAverageNumberOfDilutedSharesOutstanding"
+              "GrossProfit"
             ],
             "filed": "2026-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
@@ -541,6 +524,24 @@
             "filed": "2025-10-31",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
             "derived": true
+          },
+          "epsDiluted": {
+            "value": 6.08,
+            "tags": [
+              "EarningsPerShareDiluted"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+            "derived": false
+          },
+          "sharesDiluted": {
+            "value": 15408095000,
+            "tags": [
+              "WeightedAverageNumberOfDilutedSharesOutstanding"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+            "derived": false
           }
         },
         "ratios": {
@@ -573,15 +574,6 @@
             "value": 214137000000,
             "tags": [
               "CostOfGoodsAndServicesSold"
-            ],
-            "filed": "2025-10-31",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
-            "derived": false
-          },
-          "grossProfit": {
-            "value": 169148000000,
-            "tags": [
-              "GrossProfit"
             ],
             "filed": "2025-10-31",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
@@ -686,19 +678,10 @@
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
             "derived": false
           },
-          "epsDiluted": {
-            "value": 6.13,
+          "grossProfit": {
+            "value": 169148000000,
             "tags": [
-              "EarningsPerShareDiluted"
-            ],
-            "filed": "2025-10-31",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
-            "derived": false
-          },
-          "sharesDiluted": {
-            "value": 15812547000.0,
-            "tags": [
-              "WeightedAverageNumberOfDilutedSharesOutstanding"
+              "GrossProfit"
             ],
             "filed": "2025-10-31",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
@@ -724,6 +707,24 @@
             "filed": "2024-11-01",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm",
             "derived": true
+          },
+          "epsDiluted": {
+            "value": 6.13,
+            "tags": [
+              "EarningsPerShareDiluted"
+            ],
+            "filed": "2025-10-31",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
+            "derived": false
+          },
+          "sharesDiluted": {
+            "value": 15812547000,
+            "tags": [
+              "WeightedAverageNumberOfDilutedSharesOutstanding"
+            ],
+            "filed": "2025-10-31",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
+            "derived": false
           }
         },
         "ratios": {
@@ -756,15 +757,6 @@
             "value": 223546000000,
             "tags": [
               "CostOfGoodsAndServicesSold"
-            ],
-            "filed": "2024-11-01",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm",
-            "derived": false
-          },
-          "grossProfit": {
-            "value": 170782000000,
-            "tags": [
-              "GrossProfit"
             ],
             "filed": "2024-11-01",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm",
@@ -869,19 +861,10 @@
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
             "derived": false
           },
-          "epsDiluted": {
-            "value": 6.11,
+          "grossProfit": {
+            "value": 170782000000,
             "tags": [
-              "EarningsPerShareDiluted"
-            ],
-            "filed": "2024-11-01",
-            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm",
-            "derived": false
-          },
-          "sharesDiluted": {
-            "value": 16325819000.0,
-            "tags": [
-              "WeightedAverageNumberOfDilutedSharesOutstanding"
+              "GrossProfit"
             ],
             "filed": "2024-11-01",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm",
@@ -907,6 +890,24 @@
             "filed": "2023-11-03",
             "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/0000320193-23-000106-index.htm",
             "derived": true
+          },
+          "epsDiluted": {
+            "value": 6.11,
+            "tags": [
+              "EarningsPerShareDiluted"
+            ],
+            "filed": "2024-11-01",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm",
+            "derived": false
+          },
+          "sharesDiluted": {
+            "value": 16325819000,
+            "tags": [
+              "WeightedAverageNumberOfDilutedSharesOutstanding"
+            ],
+            "filed": "2024-11-01",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm",
+            "derived": false
           }
         },
         "ratios": {
@@ -924,6 +925,6 @@
     ]
   },
   "source": "sec",
-  "asOf": "2026-12-22T22:02:17Z",
+  "asOf": "2026-12-22T21:47:23Z",
   "delayed": false
 }

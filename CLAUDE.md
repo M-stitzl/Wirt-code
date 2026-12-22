@@ -45,7 +45,14 @@ Jede REST-Antwort: `{"data": ..., "source": "sec", "asOf": "2026-12-22T21:00:00Z
 ## SEC-Daten
 - `period=annual` (mit `years`) und `period=quarterly` (mit `quarters`). `asOf=YYYY-MM-DD` liefert den Stand, der an dem Tag
   bekannt war. Backtests und Modelltraining müssen das nutzen, sonst fließt Zukunftswissen ein.
-- Gewinn je Aktie und Aktienzahl sind um Splits bereinigt.
+  `knownAsOf` in `data` nennt diesen Stichtag, `asOf` in der Hülle ist der Zeitpunkt des Abrufs.
+- `asOf` schließt den ganzen Tag ein, viele Firmen melden aber erst nach Börsenschluss. Wer mit dem
+  Schlusskurs von Tag T rechnet, nimmt deshalb `asOf` = T minus 1.
+- Gewinn je Aktie und Aktienzahl sind um Splits bereinigt, aber erst ab der ersten Meldung nach dem
+  Split. Für ein KGV zu einem früheren Datum müssen Kurs und Gewinn dieselbe Aktienbasis haben.
+- Wachstum vergleicht nur Werte aus derselben Meldung. Es kann deshalb vom Verhältnis der gezeigten
+  Beträge abweichen, etwa nach Abspaltungen (GE 2022).
+- Bei Quartalen und Jahren ist `periodEnd` der Schlüssel, `fiscalYear` nur die Beschriftung.
 - `derived: true` markiert berechnete Werte: Rohertrag, freier Cashflow, Schulden sowie Quartale,
   die nur kumuliert gemeldet wurden (vor allem Q4). Gewinn je Aktie wird für Q4 nie berechnet.
-- Fehlende Posten sind `null`. Firmen mit IFRS-Abschluss (z. B. TSM) werden noch nicht unterstützt.
+- Fehlende oder mehrdeutige Posten sind `null`, zum Beispiel die Schulden von GE. Firmen mit IFRS-Abschluss (z. B. TSM) werden noch nicht unterstützt.
