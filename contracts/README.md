@@ -1,7 +1,10 @@
 # Beispielantworten
 
-Echte Antworten des Backends, damit das Frontend ohne laufendes Backend arbeiten kann.
-`bars.AAPL.json` ist auf 60 Kerzen gekürzt, `news.AAPL.json` enthält einen Platzhalter.
+Antworten im echten Format, damit das Frontend ohne laufendes Backend arbeiten kann.
+
+**Kurse, Marktkennzahlen und News sind erfunden**, weil Yahoo und Finnhub nur persönliche Nutzung
+erlauben und dieses Repo öffentlich ist. Bitte keine echten Kursdaten einchecken. Die
+Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Kerzen gekürzt.
 
 | Befehl | Aufruf | Parameter |
 |---|---|---|
