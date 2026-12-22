@@ -1,12 +1,23 @@
-"""Endpunkte für Kursleiste, Suche, GP (Kurshistorie), CN (News) und W (Live-Kurse)."""
+"""Endpunkte für Kursleiste, Suche, GP (Kurshistorie), COMP, CN (News) und W (Live-Kurse)."""
 
 import asyncio
+import re
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Path, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
 
 from analytics.bars import bars_as_of, build_bars
+from analytics.compare import compare
 from analytics.indices import INDICES, index_row
 from contract import envelope, stamp
 from providers.errors import MarketError
@@ -18,7 +29,13 @@ router = APIRouter()
 WEB_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 Stock = Annotated[str, Path(pattern=r"^[A-Za-z][A-Za-z0-9.\-]{0,9}$")]
-StockOrPair = Annotated[str, Path(pattern=r"^[A-Za-z][A-Za-z0-9.\-]{0,9}(/[A-Za-z]{3,5})?$")]
+PAIR_PATTERN = r"^[A-Za-z][A-Za-z0-9.\-]{0,9}(/[A-Za-z]{3,5})?$"
+StockOrPair = Annotated[str, Path(pattern=PAIR_PATTERN)]
+Span = Annotated[Literal["1mo", "3mo", "6mo", "1y", "2y", "5y"], Query(alias="range")]
+
+MAX_COMPARED = 6
+# Unsere Aktienkurse enthalten Dividenden, also muss es der Vergleichsindex auch.
+BENCHMARK, BENCHMARK_TICKER = "SPX", "^SP500TR"
 
 
 def get_finnhub(request: Request) -> FinnhubClient:
@@ -67,7 +84,7 @@ async def bars(
     symbol: StockOrPair,
     yahoo: Yahoo,
     interval: Literal["1d", "1wk"] = "1d",
-    span: Annotated[Literal["1mo", "3mo", "6mo", "1y", "2y", "5y"], Query(alias="range")] = "1y",
+    span: Span = "1y",
 ) -> dict[str, Any]:
     frame, moment, first = await yahoo.history(symbol.upper(), interval, span)
     rows = build_bars(frame, first)
@@ -75,6 +92,49 @@ async def bars(
         raise MarketError(404, "Keine Kurse in diesem Zeitraum")
     as_of = bars_as_of(rows[-1]["time"], interval == "1wk", frame.index.tz, moment)
     return envelope(rows, "yfinance", as_of, delayed=True)
+
+
+@router.get("/api/compare")
+async def comparison(
+    yahoo: Yahoo,
+    symbols: Annotated[str, Query(max_length=120)],
+    span: Span = "1y",
+    benchmark: bool = True,
+) -> dict[str, Any]:
+    wanted = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
+    if not 1 <= len(wanted) <= MAX_COMPARED or not all(re.match(PAIR_PATTERN, s) for s in wanted):
+        raise HTTPException(422, f"symbols braucht 1 bis {MAX_COMPARED} gültige Symbole")
+    tickers = {symbol: symbol for symbol in wanted}
+    if benchmark:
+        tickers[BENCHMARK] = BENCHMARK_TICKER
+    results = await asyncio.gather(
+        *(yahoo.history(ticker, "1d", span) for ticker in tickers.values()),
+        return_exceptions=True,
+    )
+
+    loaded, missing = {}, []
+    for symbol, result in zip(tickers, results, strict=True):
+        if isinstance(result, MarketError):
+            missing.append({"symbol": symbol, "message": str(result)})
+        elif isinstance(result, BaseException):
+            raise result
+        elif result[0]["Close"].dropna().empty or result[0].index[-1].date() < result[2]:
+            missing.append({"symbol": symbol, "message": "Keine Kurse in diesem Zeitraum"})
+        else:
+            loaded[symbol] = result
+    if not any(symbol in loaded for symbol in wanted):
+        error = next((r for r in results[: len(wanted)] if isinstance(r, MarketError)), None)
+        raise error or MarketError(404, "Keine Kurse in diesem Zeitraum")
+
+    first = next(iter(loaded.values()))[2]
+    frames = {symbol: frame for symbol, (frame, _, _) in loaded.items()}
+    data = await asyncio.to_thread(compare, frames, first, BENCHMARK if benchmark else None)
+    if data is None:
+        raise MarketError(404, "Diese Werte haben zu wenige gemeinsame Handelstage")
+    data["missing"] = missing
+    moment = min(moment for _, moment, _ in loaded.values())
+    zone = next(iter(frames.values())).index.tz
+    return envelope(data, "yfinance", bars_as_of(data["end"], False, zone, moment), delayed=True)
 
 
 @router.get("/api/news/{symbol}")

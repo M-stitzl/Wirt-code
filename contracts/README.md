@@ -12,6 +12,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Ker
 | Suche | `GET /api/search` | `q` |
 | DES | `GET /api/profile/{symbol}` | |
 | GP | `GET /api/bars/{symbol}` | `interval` 1d, 1wk · `range` 1mo, 3mo, 6mo, 1y, 2y, 5y |
+| COMP | `GET /api/compare` | `symbols` 1-6, mit Komma getrennt · `range` wie GP · `benchmark` true, false |
 | FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
 | CN | `GET /api/news/{symbol}` | `limit` 1-200 |
 | W | `WS /ws/quotes` | siehe `ws-quotes.json` |
@@ -27,6 +28,12 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` ist auf 60 Ker
 - Kursleiste: immer dieselben fünf Einträge in fester Reihenfolge. Fällt einer aus, sind seine Werte
   `null`. Werte werden 60 Sekunden gecacht, öfter abfragen bringt nichts. `asOf` je Eintrag beachten.
 - GP: Kurse sind um Splits und Dividenden bereinigt. Krypto als `BTC/USD`.
+- COMP: Alle Renditen sind Anteile (0.12 = 12 %) und enthalten Dividenden, auch beim Vergleichsindex
+  `SPX`. Deshalb weicht er von der Kursleiste ab. `returns[i]` gehört zu `dates[i]`.
+- COMP: Verglichen wird ab dem ersten Tag, an dem alle einen Kurs haben. `limitedBy` nennt den Wert,
+  der den Zeitraum verkürzt, etwa nach einem Börsengang. Nicht ladbare Werte stehen in `missing`.
+- COMP: `annualizedReturn` ist unter einem Jahr `null`. `volatility` ist aufs Jahr hochgerechnet,
+  `excessReturn` ist der Abstand zum Index.
 - W: `change` und `changePercent` sind kurz `null`, wenn ein neuer Handelstag beginnt und der
   Schlusskurs vom Vortag noch lädt. Kurse vor und nach der Börsenzeit sind enthalten.
 - W: `{"subscribe": [...]}` oder `{"unsubscribe": [...]}` senden. Antworten haben `type` `quote` oder
