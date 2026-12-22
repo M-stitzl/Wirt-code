@@ -7,7 +7,7 @@ neuem Gewinn je Aktie. Aus diesen Doppelmeldungen lesen wir Zeitpunkt und Verhä
 import math
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations, pairwise
 
 COMMON_RATIOS = (1.25, 4 / 3, 1.5, 2.5, *(float(n) for n in range(2, 51)), 60.0, 75.0, 80.0, 100.0)
@@ -34,12 +34,32 @@ class Window:
 class ShareBasis:
     splits: tuple[Window, ...] = ()
     breaks: tuple[Window, ...] = ()
+    levels: dict[str, float] = field(default_factory=dict)  # Meldedatum -> Aktienzahl
 
     def factor(self, filed: str) -> float | None:
         """Umrechnung auf die neueste Aktienbasis, None wenn sie unbekannt ist."""
         if any(filed < b.first_new for b in self.breaks):
             return None
-        return math.prod(s.ratio for s in self.splits if filed < s.first_new)
+        factor = 1.0
+        for split in self.splits:
+            if filed <= split.last_old:
+                factor *= split.ratio
+            elif filed < split.first_new:
+                converted = self._is_converted(filed, split)
+                if converted is None:
+                    return None
+                factor *= 1 if converted else split.ratio
+        return factor
+
+    def _is_converted(self, filed: str, split: Window) -> bool | None:
+        """Meldungen zwischen den beiden Belegen: Das Niveau der Aktienzahl zeigt die Basis."""
+        old, now = self.levels.get(split.last_old), self.levels.get(filed)
+        if not old or not now:
+            return False
+        moved = math.log(now / old) / math.log(split.ratio)
+        if moved < 0.35:
+            return False
+        return True if moved > 0.65 else None
 
 
 def _same(a: float, b: float, tolerance: float = 0.02) -> bool:
@@ -58,7 +78,8 @@ def _common_ratio(ratio: float, tolerance: float = 0.01) -> float | None:
 def _by_period(rows: Iterable[dict]) -> dict[tuple[str, str], list[dict]]:
     periods: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)
     for row in sorted(rows, key=lambda r: r["filed"]):
-        if "start" in row and row["val"]:
+        # Berichtigungen nach einem Split nennen teils noch die alte Aktienbasis.
+        if "start" in row and row["val"] and not row["form"].endswith("/A"):
             periods[row["start"], row["end"]][row["accn"]] = row
     return {period: list(reports.values()) for period, reports in periods.items()}
 
@@ -99,6 +120,7 @@ def _observe(shares: list[dict], eps: list[dict]) -> tuple[list[Window], list[Wi
                 breaks.append(Window(old["filed"], new["filed"], 1.0))
 
     # Manche Firmen melden die Aktienzahl nicht durchgehend, den Gewinn je Aktie aber schon.
+    by_eps: dict[float, list[Window]] = defaultdict(list)
     for period, reports in eps_periods.items():
         known = {r["accn"] for r in share_periods.get(period, [])}
         for old, new in pairwise(reports):
@@ -108,7 +130,9 @@ def _observe(shares: list[dict], eps: list[dict]) -> tuple[list[Window], list[Wi
             if change and change[1] < 0.03 and not 0.7 < change[0] < 1.45:
                 exact = _common_ratio(change[0], change[1])
                 if exact:
-                    splits.append(Window(old["filed"], new["filed"], exact))
+                    by_eps[exact].append(Window(old["filed"], new["filed"], exact))
+    # Ein einzelner Zeitraum kann auch berichtigt sein (Merck nach der Fusion 2009).
+    splits += [window for windows in by_eps.values() if len(windows) > 1 for window in windows]
     return splits, breaks
 
 
@@ -141,10 +165,20 @@ def find_share_basis(pairs: Iterable[tuple[list[dict], list[dict]]]) -> ShareBas
     """`pairs`: je Art (verwässert, unverwässert) die Zeilen für Aktienzahl und Gewinn je Aktie."""
     splits: list[Window] = []
     breaks: list[Window] = []
+    levels: dict[str, tuple[str, str, float]] = {}
     for shares, eps in pairs:
+        if not levels:
+            for row in shares:
+                if "start" in row and row["val"] > 0:
+                    newest = (row["end"], row["start"], row["val"])
+                    levels[row["filed"]] = max(levels.get(row["filed"], newest), newest)
         found, unclear = _observe(shares, eps)
         splits += found
         breaks += unclear
     # Fällt ein Split mit einer Fusion zusammen (Sirius XM 2024), ist sein Verhältnis unklar.
     clear = [s for s in splits if not any(s.overlaps(b) for b in breaks)]
-    return ShareBasis(tuple(_merge(clear)), tuple(_merge(breaks)))
+    return ShareBasis(
+        tuple(_merge(clear)),
+        tuple(_merge(breaks)),
+        {filed: value for filed, (_, _, value) in levels.items()},
+    )

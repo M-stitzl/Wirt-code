@@ -56,4 +56,7 @@ Jede REST-Antwort: `{"data": ..., "source": "sec", "asOf": "2026-12-22T21:00:00Z
 - Bei Quartalen und Jahren ist `periodEnd` der Schlüssel, `fiscalYear` nur die Beschriftung.
 - `derived: true` markiert berechnete Werte: Rohertrag, freier Cashflow, Schulden sowie Quartale,
   die nur kumuliert gemeldet wurden (vor allem Q4). Gewinn je Aktie wird für Q4 nie berechnet.
+- `totalDebt` enthält Leasing nur, wenn die Firma es nicht getrennt meldet (z. B. L3Harris).
+  Erkennbar an `CapitalLease` in `tags`.
+- Vier Quartale ergeben nicht immer das Jahr: Firmen passen ältere Jahre später an, die Quartale nicht.
 - Fehlende oder mehrdeutige Posten sind `null`, zum Beispiel die Schulden von GE. Firmen mit IFRS-Abschluss (z. B. TSM) werden noch nicht unterstützt.
