@@ -100,7 +100,6 @@ td:first-child, th:first-child { padding-left: 0; } td:last-child, th:last-child
 @media (max-width: 1180px) {
   .mid, .low { grid-template-columns: minmax(0, 1fr); }
   .top { gap: 20px; }
-  .sample { display: none; }
 }
 @media (max-width: 760px) {
   .top { height: auto; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; }
@@ -118,3 +117,16 @@ td:first-child, th:first-child { padding-left: 0; } td:last-child, th:last-child
   .ranges button { min-width: 52px; height: 40px; }
   .chart text { font-size: 13px; }
 }
+
+/* Datenstand und Verbindung */
+.news a { color: inherit; text-decoration: none; }
+.news a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sample.open { color: var(--up); border-color: currentColor; }
+.sample.offline { color: var(--down); border-color: currentColor; }
+.bulb { display: flex; color: #f5c84b; }
+.plot { min-height: 420px; padding-top: 1px; }
+.plot > .hint, .plot > .error, .plot > .mute { padding: 0 14px; }
+.watch small { display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--mute); }
+.body.text .facts { margin-bottom: 22px; } .body.text table { margin-top: 14px; }
+.news { grid-template-columns: 112px minmax(0, 1fr); }
+@media (max-width: 760px) { .sample { margin: 0; } .plot { min-height: 0; } }
