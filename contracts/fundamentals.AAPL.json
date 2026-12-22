@@ -1,0 +1,342 @@
+{
+  "data": {
+    "symbol": "AAPL",
+    "name": "Apple Inc.",
+    "currency": "USD",
+    "period": "annual",
+    "splitAdjusted": true,
+    "periods": [
+      {
+        "fiscalYear": 2026,
+        "periodEnd": "2026-09-26",
+        "items": {
+          "revenue": {
+            "value": 478834000000,
+            "tags": [
+              "RevenueFromContractWithCustomerExcludingAssessedTax"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "costOfRevenue": {
+            "value": 245232000000,
+            "tags": [
+              "CostOfGoodsAndServicesSold"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "grossProfit": {
+            "value": 233602000000,
+            "tags": [
+              "GrossProfit"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "researchAndDevelopment": {
+            "value": 45765000000,
+            "tags": [
+              "ResearchAndDevelopmentExpense"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "operatingIncome": {
+            "value": 158063000000,
+            "tags": [
+              "OperatingIncomeLoss"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "netIncome": {
+            "value": 132175000000,
+            "tags": [
+              "NetIncomeLoss"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "operatingCashFlow": {
+            "value": 145097000000,
+            "tags": [
+              "NetCashProvidedByUsedInOperatingActivities"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "capitalExpenditure": {
+            "value": 9041000000,
+            "tags": [
+              "PaymentsToAcquirePropertyPlantAndEquipment"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "cash": {
+            "value": 36305000000,
+            "tags": [
+              "CashAndCashEquivalentsAtCarryingValue"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "currentAssets": {
+            "value": 173857000000,
+            "tags": [
+              "AssetsCurrent"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "totalAssets": {
+            "value": 404548000000,
+            "tags": [
+              "Assets"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "currentLiabilities": {
+            "value": 169915000000,
+            "tags": [
+              "LiabilitiesCurrent"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "totalLiabilities": {
+            "value": 292455000000,
+            "tags": [
+              "Liabilities"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "equity": {
+            "value": 112093000000,
+            "tags": [
+              "StockholdersEquity"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "epsDiluted": {
+            "value": 8.98,
+            "tags": [
+              "EarningsPerShareDiluted"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "sharesDiluted": {
+            "value": 14720306000.0,
+            "tags": [
+              "WeightedAverageNumberOfDilutedSharesOutstanding"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "freeCashFlow": {
+            "value": 136056000000,
+            "tags": [
+              "NetCashProvidedByUsedInOperatingActivities",
+              "PaymentsToAcquirePropertyPlantAndEquipment"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "totalDebt": {
+            "value": 80111000000,
+            "tags": [
+              "LongTermDebtNoncurrent",
+              "LongTermDebtCurrent",
+              "CommercialPaper"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          }
+        },
+        "ratios": {
+          "revenueGrowth": 0.1505979656911629,
+          "epsGrowth": 0.20375335120643445,
+          "grossMargin": 0.48785591666423017,
+          "operatingMargin": 0.3300997840587761,
+          "netMargin": 0.27603511864236874,
+          "freeCashFlowMargin": 0.28414022396070454,
+          "returnOnEquity": 1.4225673479491567,
+          "debtToEquity": 0.7146833432952995,
+          "currentRatio": 1.0231998352117235
+        }
+      },
+      {
+        "fiscalYear": 2025,
+        "periodEnd": "2025-09-27",
+        "items": {
+          "revenue": {
+            "value": 416161000000,
+            "tags": [
+              "RevenueFromContractWithCustomerExcludingAssessedTax"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "costOfRevenue": {
+            "value": 220960000000,
+            "tags": [
+              "CostOfGoodsAndServicesSold"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "grossProfit": {
+            "value": 195201000000,
+            "tags": [
+              "GrossProfit"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "researchAndDevelopment": {
+            "value": 34550000000,
+            "tags": [
+              "ResearchAndDevelopmentExpense"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "operatingIncome": {
+            "value": 133050000000,
+            "tags": [
+              "OperatingIncomeLoss"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "netIncome": {
+            "value": 112010000000,
+            "tags": [
+              "NetIncomeLoss"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "operatingCashFlow": {
+            "value": 111482000000,
+            "tags": [
+              "NetCashProvidedByUsedInOperatingActivities"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "capitalExpenditure": {
+            "value": 12715000000,
+            "tags": [
+              "PaymentsToAcquirePropertyPlantAndEquipment"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "cash": {
+            "value": 35934000000,
+            "tags": [
+              "CashAndCashEquivalentsAtCarryingValue"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "currentAssets": {
+            "value": 147957000000,
+            "tags": [
+              "AssetsCurrent"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "totalAssets": {
+            "value": 359241000000,
+            "tags": [
+              "Assets"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "currentLiabilities": {
+            "value": 165631000000,
+            "tags": [
+              "LiabilitiesCurrent"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "totalLiabilities": {
+            "value": 285508000000,
+            "tags": [
+              "Liabilities"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "equity": {
+            "value": 73733000000,
+            "tags": [
+              "StockholdersEquity"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "epsDiluted": {
+            "value": 7.46,
+            "tags": [
+              "EarningsPerShareDiluted"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "sharesDiluted": {
+            "value": 15004697000.0,
+            "tags": [
+              "WeightedAverageNumberOfDilutedSharesOutstanding"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "freeCashFlow": {
+            "value": 98767000000,
+            "tags": [
+              "NetCashProvidedByUsedInOperatingActivities",
+              "PaymentsToAcquirePropertyPlantAndEquipment"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          },
+          "totalDebt": {
+            "value": 98657000000,
+            "tags": [
+              "LongTermDebtNoncurrent",
+              "LongTermDebtCurrent",
+              "CommercialPaper"
+            ],
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm"
+          }
+        },
+        "ratios": {
+          "revenueGrowth": 0.06425511782832749,
+          "epsGrowth": 0.22697368421052633,
+          "grossMargin": 0.4690516410716045,
+          "operatingMargin": 0.31970799762591884,
+          "netMargin": 0.2691506412181824,
+          "freeCashFlowMargin": 0.23732882225869315,
+          "returnOnEquity": 1.7142244974480232,
+          "debtToEquity": 1.3380304612588665,
+          "currentRatio": 0.8932929222186667
+        }
+      }
+    ]
+  },
+  "source": "sec",
+  "asOf": "2026-12-22T21:47:23Z",
+  "delayed": false
+}

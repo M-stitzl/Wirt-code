@@ -1,0 +1,48 @@
+# Finanzterminal
+
+Lokal laufendes Terminal: Ticker und Befehl eintippen, Enter, Ergebnis im Panel.
+Heute: DES, GP, FA, CN, W. Nicht heute: Login, Hosting, Orderausführung, Optionen, Anleihen.
+
+## Struktur und Zuständigkeit
+- `apps/web/`: Next.js, Frontend und Bedienung
+- `apps/api/`: FastAPI mit `routers/`, `providers/` (ein Adapter je Quelle), `analytics/`, `tests/`
+- `contracts/`: Beispielantworten als JSON, gemeinsame Grundlage für Frontend und Backend
+
+Drei Personen arbeiten parallel. Ändere nur Dateien im Bereich der Person, für die du
+arbeitest. Änderungen an `contracts/` vorher mit allen absprechen.
+
+## API-Vertrag
+- `GET /api/search?q=apple`
+- `GET /api/profile/{symbol}`
+- `GET /api/bars/{symbol}?interval=1d&range=1y`
+- `GET /api/fundamentals/{symbol}?period=annual`
+- `GET /api/news/{symbol}`
+- `WS /ws/quotes`, Client sendet `{"subscribe": ["AAPL", "BTC/USD"]}`
+
+Jede REST-Antwort: `{"data": ..., "source": "sec", "asOf": "2026-12-22T21:00:00Z", "delayed": false}`
+
+## Quellen
+- Profil: Finnhub, SEC. Kurshistorie: yfinance, Ersatz Twelve Data. News: Finnhub.
+- Abschlüsse: SEC EDGAR. Live-Kurse: Finnhub (US-Aktien), Kraken WebSocket v2 (Krypto).
+- Limits: Finnhub 60/Minute und 50 Live-Symbole, SEC 10/Sekunde, Twelve Data 8/Minute und 800/Tag.
+  Antworten cachen.
+
+## Regeln
+- API-Keys nur im Backend aus `.env` lesen. Nie ins Frontend, in Logs oder ins Repo.
+  Neue Variablen ohne Wert in `.env.example` ergänzen.
+- Das Frontend ruft nur unser Backend auf, nie die Datenquellen direkt.
+- Jede angezeigte Zahl hat Quelle und Zeitstempel. Fehlende Daten als fehlend zeigen, nie erfinden.
+- Zahlen berechnet immer unser Code; ein Sprachmodell erklärt nur.
+- Lightweight Charts verlangt einen sichtbaren Hinweis auf TradingView.
+- Nur persönliche Nutzung: Die Gratislizenzen decken keine öffentliche Website ab.
+
+## Backend starten und prüfen (in `apps/api/`)
+- Start: `uv run uvicorn main:app --reload --port 8000`, Doku unter http://127.0.0.1:8000/docs
+- Unter Windows `127.0.0.1` statt `localhost` verwenden, `localhost` kostet rund 2 Sekunden je Abruf.
+- Prüfen: `uv run pytest -q` und `uv run ruff check .`
+
+## SEC-Daten
+- `period=annual` ist der einzige Zeitraum. `asOf=YYYY-MM-DD` liefert den Stand, der an dem Tag
+  bekannt war. Backtests und Modelltraining müssen das nutzen, sonst fließt Zukunftswissen ein.
+- Gewinn je Aktie und Aktienzahl sind um Splits bereinigt.
+- Fehlende Posten sind `null`. Firmen mit IFRS-Abschluss (z. B. TSM) werden noch nicht unterstützt.

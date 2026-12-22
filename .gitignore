@@ -1,0 +1,49 @@
+# Secrets: nur .env.example gehört ins Repo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+npm-debug.log*
+.pnpm-debug.log*
+
+# Lokale Daten und Cache
+.cache/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
+
+# Editor, OS, persönliche KI-Einstellungen
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+.claude/settings.local.json
+CLAUDE.local.md
