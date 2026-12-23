@@ -18,8 +18,10 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 | FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
 | CN | `GET /api/news/{symbol}` | `limit` 1-200 |
 | W | `WS /ws/quotes` | siehe `ws-quotes.json` |
+| Speichern | `GET` und `PUT /api/preferences` | siehe `preferences.json`; `PUT` sendet nur den Inhalt von `data` |
 
 - Fehler kommen als `{"detail": ...}`. Bei Status 422 ist `detail` eine Liste, sonst ein Text.
+- Speichern: `data` ist `null`, solange nichts gespeichert ist. Fehlt der Zugang in `.env`, kommt 503.
 - Jedes Feld kann `null` sein. Dann einen Strich zeigen, keine 0.
 - Browser-Zugriff ist nur von `http://localhost:3000` und `http://127.0.0.1:3000` erlaubt.
 - DES: `market` enthält Kurs und Kennzahlen mit eigener Quelle und eigenem Zeitstempel. Ist Finnhub
