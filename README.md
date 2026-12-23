@@ -1,7 +1,9 @@
 # Finanzterminal
 
-Ticker und Befehl eintippen, Enter, Ergebnis im Panel. Echte Daten gibt es nur lokal, die Seite auf
-Vercel zeigt Beispieldaten.
+Ticker und Befehl eintippen, Enter, Ergebnis im Panel. Das Terminal läuft nur lokal.
+
+> **Hinweis (23.12.2026):** Die Veröffentlichung über Vercel wird nicht weiter verfolgt. Das
+> Vercel-Projekt ist gelöscht, die Website ist offline. Bitte nicht neu einrichten.
 
 ## Starten (Windows)
 
