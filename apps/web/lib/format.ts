@@ -17,6 +17,9 @@ export const money = (x: Maybe, currency = "USD") =>
         style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: Math.abs(x) < 1 ? 5 : 2,
       });
 
+export const compact = (x: Maybe) =>
+  x == null ? NONE : x.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
 export const tone = (x: Maybe) => (x == null ? "mute" : x >= 0 ? "up" : "down");
 /** Prozentwert mit Vorzeichen: 1.24 wird zu +1.24%. */
 export const change = (x: Maybe) => (x == null ? NONE : `${x >= 0 ? "+" : "-"}${number(Math.abs(x))}%`);
