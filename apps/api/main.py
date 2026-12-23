@@ -14,7 +14,7 @@ from providers.finnhub import FinnhubClient
 from providers.sec import SecClient, SecError, SecNotFound
 from providers.supabase import SupabaseClient
 from providers.yahoo import YahooClient
-from routers import company, market, preferences, valuation
+from routers import backtest, company, market, preferences, valuation
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -38,13 +38,14 @@ app = FastAPI(title="Finanzterminal API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=market.WEB_ORIGINS,
-    allow_methods=["GET", "PUT"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Content-Type"],
 )
 app.include_router(company.router)
 app.include_router(market.router)
 app.include_router(valuation.router)
 app.include_router(preferences.router)
+app.include_router(backtest.router)
 
 
 @app.exception_handler(SecNotFound)

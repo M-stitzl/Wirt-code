@@ -1,0 +1,296 @@
+{
+  "request": {
+    "drugs": [
+      {
+        "name": "Beispiel A",
+        "phase": "approved",
+        "peakSales": 2000000000.0,
+        "launchYear": 2021,
+        "patentExpiry": 2036
+      },
+      {
+        "name": "Beispiel B",
+        "phase": "phase3",
+        "peakSales": 4000000000.0,
+        "launchYear": 2028,
+        "patentExpiry": 2040,
+        "developmentCosts": 800000000.0
+      }
+    ],
+    "overheadPerYear": 500000000.0
+  },
+  "response": {
+    "data": {
+      "symbol": "MRNA",
+      "name": "Moderna, Inc.",
+      "currency": "USD",
+      "price": 40,
+      "perShare": 26.39,
+      "low": 21.66,
+      "high": 32.19,
+      "upside": -0.3402,
+      "equityValue": 11349077395,
+      "overheadValue": -3866727410,
+      "drugs": [
+        {
+          "name": "Beispiel A",
+          "probability": 1.0,
+          "npvIfApproved": 4679833626,
+          "rnpv": 4679833626,
+          "rnpvPerShare": 10.88,
+          "sharePriceIfApproved": 26.39,
+          "sharePriceIfFailed": 15.51,
+          "years": [
+            {
+              "year": 2026,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2027,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2028,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2029,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2030,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2031,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2032,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2033,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2034,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2035,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2036,
+              "sales": 2000000000,
+              "riskedSales": 2000000000
+            },
+            {
+              "year": 2037,
+              "sales": 800000000,
+              "riskedSales": 800000000
+            },
+            {
+              "year": 2038,
+              "sales": 320000000,
+              "riskedSales": 320000000
+            },
+            {
+              "year": 2039,
+              "sales": 128000000,
+              "riskedSales": 128000000
+            },
+            {
+              "year": 2040,
+              "sales": 51200000,
+              "riskedSales": 51200000
+            },
+            {
+              "year": 2041,
+              "sales": 20480000,
+              "riskedSales": 20480000
+            }
+          ],
+          "phase": "approved",
+          "probabilitySource": "average"
+        },
+        {
+          "name": "Beispiel B",
+          "probability": 0.524,
+          "npvIfApproved": 6705320177,
+          "rnpv": 3150971179,
+          "rnpvPerShare": 7.33,
+          "sharePriceIfApproved": 34.66,
+          "sharePriceIfFailed": 17.29,
+          "years": [
+            {
+              "year": 2026,
+              "sales": 0,
+              "riskedSales": 0
+            },
+            {
+              "year": 2027,
+              "sales": 0,
+              "riskedSales": 0
+            },
+            {
+              "year": 2028,
+              "sales": 800000000,
+              "riskedSales": 419200000
+            },
+            {
+              "year": 2029,
+              "sales": 1600000000,
+              "riskedSales": 838400000
+            },
+            {
+              "year": 2030,
+              "sales": 2400000000,
+              "riskedSales": 1257600000
+            },
+            {
+              "year": 2031,
+              "sales": 3200000000,
+              "riskedSales": 1676800000
+            },
+            {
+              "year": 2032,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2033,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2034,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2035,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2036,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2037,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2038,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2039,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2040,
+              "sales": 4000000000,
+              "riskedSales": 2096000000
+            },
+            {
+              "year": 2041,
+              "sales": 1600000000,
+              "riskedSales": 838400000
+            },
+            {
+              "year": 2042,
+              "sales": 640000000,
+              "riskedSales": 335360000
+            },
+            {
+              "year": 2043,
+              "sales": 256000000,
+              "riskedSales": 134144000
+            },
+            {
+              "year": 2044,
+              "sales": 102400000,
+              "riskedSales": 53657600
+            },
+            {
+              "year": 2045,
+              "sales": 40960000,
+              "riskedSales": 21463040
+            }
+          ],
+          "phase": "phase3",
+          "probabilitySource": "average"
+        }
+      ],
+      "sensitivity": {
+        "discountRates": [
+          0.08,
+          0.1,
+          0.12
+        ],
+        "peakSalesFactors": [
+          0.8,
+          1.0,
+          1.2
+        ],
+        "perShare": [
+          [
+            23.27,
+            27.73,
+            32.19
+          ],
+          [
+            22.4,
+            26.39,
+            30.39
+          ],
+          [
+            21.66,
+            25.26,
+            28.86
+          ]
+        ]
+      },
+      "inputs": {
+        "netDebt": {
+          "value": -7385000000,
+          "source": "reported"
+        },
+        "shares": {
+          "value": 430000000,
+          "basis": "diluted"
+        },
+        "discountRate": 0.1,
+        "overheadPerYear": 500000000.0
+      },
+      "cashRunway": {
+        "liquidity": 7976000000,
+        "burnPerYear": 1970000000,
+        "years": 4.0
+      },
+      "notes": [
+        "Ohne eigene Angabe gilt die Zulassungschance im Schnitt aller Krankheiten (BIO, 2011-2020). Bei Krebs liegt sie deutlich niedriger."
+      ]
+    },
+    "source": "sec, finnhub",
+    "asOf": "2026-12-22T21:00:00Z",
+    "delayed": false
+  }
+}

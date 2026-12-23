@@ -14,7 +14,9 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 | GP | `GET /api/bars/{symbol}` | `interval` 1d, 1wk · `range` 1mo, 3mo, 6mo, 1y, 2y, 5y |
 | COMP | `GET /api/compare` | `symbols` 1-6, mit Komma getrennt · `range` wie GP · `benchmark` true, false |
 | PORT | `GET /api/portfolio` | `positions` 1-20 als `AAPL:10,BTC/USD:0.5` (Stückzahl mit Punkt) · `range` wie GP |
-| VAL | `GET /api/valuation/{symbol}` | `growth` · `fcfMargin` · `discountRate` · `terminalGrowth` · `peers` bis 8, mit Komma |
+| VAL | `GET /api/valuation/{symbol}` | `growth` · `fcfMargin` · `discountRate` · `terminalGrowth` · `netDebt` · `peers` bis 8, mit Komma |
+| Backtest | `GET /api/backtest/momentum?sector=pharma` | `sector`: pharma, defense, ai · `lookback` 1-12 Monate (6) · `top` 2-8 (5) · `hold` 1-6 Monate (2) · `costBps` (10) |
+| VAL Pharma | `POST /api/valuation/{symbol}/rnpv` | JSON, siehe `request` in `rnpv.MRNA.json` |
 | FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
 | CN | `GET /api/news/{symbol}` | `limit` 1-200 |
 | W | `WS /ws/quotes` | siehe `ws-quotes.json` |
@@ -52,7 +54,24 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
   `evRevenue`, `evEbitda` oder `range52Week` (nur Einordnung, ohne `mid`). Methoden ohne Daten fehlen.
 - VAL: Ist `dcf` `null`, steht der Grund in `dcfUnavailable`. `dcf.impliedGrowth` ist das Wachstum, das
   der aktuelle Kurs voraussetzt. In `sensitivity.perShare[i][j]` ist i der Zins und j das Wachstum.
-- VAL: `notes` bitte immer anzeigen. Wertpapiere und Leasing sind in `netDebt` nicht enthalten.
+- VAL: `notes` bitte immer anzeigen. `netDebt` enthält kein Leasing; `debtAsOf` nennt den
+  Stand der Schulden. Fehlen sie in den Meldungen, lässt sich `netDebt` als Parameter angeben. Wertpapiere stehen getrennt unter
+  `securities` und zählen nur im DCF, weil Finnhub sie auch bei den Vergleichsfirmen weglässt.
+- Backtest: Jeden Monat werden die `top` Aktien mit der höchsten Rendite der letzten `lookback` Monate
+  gekauft und `hold` Monate gehalten. Signal zum Monatsende, Kauf am nächsten Handelstag, Kosten je
+  gehandeltem Dollar `costBps` (10 = 0,1 %). Bis zu 10 Jahre Historie.
+- Backtest: `equalWeight` ist die ganze Aktienliste zu gleichen Teilen. Dieser Vergleich zählt mehr als der
+  mit dem ETF, weil die Liste von heute stammt und bekannte Gewinner enthält.
+- Backtest: `approved` ist nur wahr, wenn alle `checks` bestehen. `significant` heißt `tStat` ab 2: Der
+  Vorsprung ist dann vermutlich kein Zufall. `ranking` bitte nur zusammen mit `approved` und
+  `limitations` zeigen, nie als Kaufempfehlung.
+- VAL Pharma: Pflicht je Wirkstoff sind `name`, `phase` (phase1, phase2, phase3, filed, approved),
+  `peakSales`, `launchYear` und `patentExpiry`. Freiwillig: `probability`, `yearsToPeak` (5), `margin`
+  (0.35, nach Steuern) und `developmentCosts` (gesamt bis Marktstart). Für die Firma: `discountRate`
+  (0.1), `overheadPerYear` (0) und `netDebt` (ersetzt den gemeldeten Wert, negativ = mehr Geld als
+  Schulden). Bereits verkaufte Mittel als `approved` mit ihrem Startjahr eintragen.
+- VAL Pharma: `sharePriceIfApproved` und `sharePriceIfFailed` zeigen den Aktienwert, sobald über diesen
+  einen Wirkstoff entschieden ist. `cashRunway.years` sagt, wie lange das Geld beim jetzigen Verbrauch reicht.
 - VAL: Ein Abruf braucht rund 11 von 60 Finnhub-Abrufen pro Minute, danach gilt der Cache. Deshalb nicht
   bei jedem Tastendruck neu laden.
 - W: `change` und `changePercent` sind kurz `null`, wenn ein neuer Handelstag beginnt und der

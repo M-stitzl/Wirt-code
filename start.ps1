@@ -1,6 +1,6 @@
 ﻿# Startet Backend (Port 8000) und Frontend (Port 3000) und öffnet den Browser.
 # Aufruf per Doppelklick auf start.bat. Mit BOM speichern, sonst liest PowerShell 5.1 Umlaute falsch.
-param([switch]$NoBrowser)
+param([switch]$NoBrowser, [switch]$NoUpdate)
 
 $ErrorActionPreference = 'Stop'
 $api = Join-Path $PSScriptRoot 'apps\api'
@@ -29,11 +29,63 @@ function Wait-Server([Diagnostics.Process]$process, [int]$port, [string]$name) {
     }
 }
 
+# Holt neue Commits von main. $true, wenn sich etwas geändert hat. Überschreibt nie eigene Arbeit,
+# und ohne Internet startet das Terminal mit dem vorhandenen Stand.
+function Update-Repo {
+    if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Test-Path (Join-Path $PSScriptRoot '.git'))) {
+        Write-Warning 'Keine Suche nach Updates: Git fehlt oder der Ordner ist kein Git-Repo.'
+        return $false
+    }
+    $repo = @('-C', $PSScriptRoot)
+    $branch = git @repo branch --show-current
+    if ($branch -ne 'main') {
+        Write-Host "Kein Update: Du bist auf dem Branch '$branch', nicht auf main."
+        return $false
+    }
+    if (git @repo status --porcelain --untracked-files=no) {
+        Write-Host 'Kein Update: Du hast eigene Änderungen, die noch nicht committet sind.'
+        return $false
+    }
+    $env:GIT_TERMINAL_PROMPT = '0'
+    git @repo -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=10 fetch --quiet origin main | Out-Host
+    if ($LASTEXITCODE) {
+        Write-Warning 'Update nicht möglich, es geht mit dem vorhandenen Stand weiter.'
+        return $false
+    }
+    $before = git @repo rev-parse HEAD
+    git @repo -c advice.diverging=false merge --ff-only --quiet FETCH_HEAD | Out-Host
+    if ($LASTEXITCODE) {
+        Write-Warning 'Update nicht möglich, es geht mit dem vorhandenen Stand weiter.'
+        return $false
+    }
+    if ((git @repo rev-parse HEAD) -eq $before) {
+        Write-Host 'Du hast schon die neueste Version.'
+        return $false
+    }
+    Write-Host 'Neue Version geholt:' -ForegroundColor Green
+    git @repo log --oneline --no-merges -10 "$before..HEAD" | Out-Host
+    return $true
+}
+
 try {
-    Write-Step 'Voraussetzungen prüfen'
     # Frisch installierte Programme stehen erst nach einer Neuanmeldung im geerbten PATH.
     $env:Path = @($env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'),
         [Environment]::GetEnvironmentVariable('Path', 'User')) -join ';'
+
+    foreach ($port in 8000, 3000) {
+        if (Test-Port $port) { throw "Port $port ist schon belegt. Läuft das Terminal bereits in einem anderen Fenster?" }
+    }
+
+    if (-not $NoUpdate) {
+        Write-Step 'Nach neuer Version suchen'
+        if (Update-Repo) {
+            # Auch dieses Skript kann sich geändert haben, deshalb neu einlesen.
+            & $PSCommandPath -NoBrowser:$NoBrowser -NoUpdate
+            exit $LASTEXITCODE
+        }
+    }
+
+    Write-Step 'Voraussetzungen prüfen'
     $missing = @()
     if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { $missing += 'winget install --id astral-sh.uv -e' }
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) { $missing += 'winget install --id OpenJS.NodeJS.LTS -e' }
@@ -52,10 +104,6 @@ try {
     if (-not (Get-EnvValue 'SEC_USER_AGENT')) { throw 'In .env fehlt SEC_USER_AGENT, Format: "Name email@example.com".' }
     if (-not (Get-EnvValue 'FINNHUB_API_KEY')) {
         Write-Warning 'In .env fehlt FINNHUB_API_KEY: Suche, News und Live-Kurse für Aktien funktionieren nicht.'
-    }
-
-    foreach ($port in 8000, 3000) {
-        if (Test-Port $port) { throw "Port $port ist schon belegt. Läuft das Terminal bereits in einem anderen Fenster?" }
     }
 
     Write-Step 'Backend vorbereiten'

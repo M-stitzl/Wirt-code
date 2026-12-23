@@ -16,6 +16,10 @@ Vercel zeigt Beispieldaten.
 
 Beenden: Strg+C oder das Fenster schließen.
 
+Beim Start holt `start.bat` automatisch die neueste Version von `main`. Auf anderen Branches oder mit
+eigenen, nicht committeten Änderungen passiert das nicht. Läuft das Terminal schon, zum Aktualisieren
+schließen und neu starten.
+
 Jeder nutzt seinen eigenen kostenlosen Key von https://finnhub.io, weil Finnhub das Teilen von Daten
 nicht erlaubt. `.env` nie weitergeben oder einchecken.
 

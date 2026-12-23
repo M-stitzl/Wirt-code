@@ -13,7 +13,7 @@ from providers.errors import MarketError
 
 yf.config.debug.hide_exceptions = False
 
-RANGE_DAYS = {"1mo": 31, "3mo": 92, "6mo": 183, "1y": 366, "2y": 731, "5y": 1827}
+RANGE_DAYS = {"1mo": 31, "3mo": 92, "6mo": 183, "1y": 366, "2y": 731, "5y": 1827, "10y": 3653}
 # Vorlauf in Kalendertagen, damit der SMA 200 schon am linken Rand stimmt.
 WARMUP_DAYS = {"1d": 310, "1wk": 1450}
 
