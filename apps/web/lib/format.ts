@@ -20,6 +20,9 @@ export const money = (x: Maybe, currency = "USD") =>
 export const compact = (x: Maybe) =>
   x == null ? NONE : x.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
+/** Große Dollarbeträge: -2788000000 wird zu -$2.8B. */
+export const dollars = (x: Maybe) => (x == null ? NONE : `${x < 0 ? "-" : ""}$${compact(Math.abs(x))}`);
+
 export const tone = (x: Maybe) => (x == null ? "mute" : x >= 0 ? "up" : "down");
 /** Prozentwert mit Vorzeichen: 1.24 wird zu +1.24%. */
 export const change = (x: Maybe) => (x == null ? NONE : `${x >= 0 ? "+" : "-"}${number(Math.abs(x))}%`);
@@ -31,9 +34,9 @@ export const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 const SOURCES: Record<string, string> = {
-  sec: "SEC EDGAR", yfinance: "yfinance", finnhub: "Finnhub", kraken: "Kraken", sample: "Sample data",
+  sec: "SEC EDGAR", yfinance: "yfinance", finnhub: "Finnhub", kraken: "Kraken", supabase: "Supabase", sample: "Sample data",
 };
-export const sourceName = (source: string) => SOURCES[source] ?? source;
+export const sourceName = (source: string) => source.split(", ").map((s) => SOURCES[s] ?? s).join(", ");
 
 export const isCrypto = (symbol: string) => symbol.includes("/");
 export const currencyOf = (symbol: string) => symbol.split("/")[1] ?? "USD";

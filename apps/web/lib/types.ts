@@ -180,6 +180,32 @@ export type Ideas = {
   limitations: string[];
 };
 
+export type Paper = {
+  benchmarkSymbol: string;
+  rules: { top: number; holdDays: number; costBps: number; minFinished: number };
+  summary: {
+    recorded: number;
+    finished: number;
+    enough: boolean;
+    averageExcessVsBenchmark: Maybe;
+    averageExcessVsWholeList: Maybe;
+    shareAheadOfBenchmark: Maybe;
+    averageRankCorrelation: Maybe;
+  };
+  snapshots: {
+    week: string;
+    status: "waiting" | "running" | "finished";
+    daysHeld: number;
+    top: Maybe;
+    wholeList: Maybe;
+    benchmark: Maybe;
+    rankCorrelation: Maybe;
+    picks: { symbol: string; return: Maybe }[];
+    withoutPrices: string[];
+  }[];
+  limitations: string[];
+};
+
 type Stats = { annualizedReturn: number; totalReturn: number; volatility: number; maxDrawdown: number; turnoverPerYear?: number };
 type Versus = { annualizedExcess: number; monthsAhead: number; tStat: number; significant: boolean };
 type Gap = { excessVsBenchmark: number; excessVsEqualWeight: number };

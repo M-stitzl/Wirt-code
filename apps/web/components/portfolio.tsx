@@ -71,7 +71,7 @@ export function PortfolioPanel({ positions, onChange, toSymbol, saved }: {
         <>
           <div className="scroll">
             <table className={styles.table}>
-              <thead><tr><th>Symbol</th><th className="right">Shares</th><th className="right">Price</th><th className="right">Value</th><th className="right">Weight</th><th className="right">Return</th><th className="right">Contribution</th><th /></tr></thead>
+              <thead><tr><th>Symbol</th><th className="right">Shares</th><th className="right">Close</th><th className="right">Value</th><th className="right">Weight</th><th className="right">Return</th><th className="right">Contribution</th><th /></tr></thead>
               <tbody>
                 {positions.map((p) => {
                   const row = data?.positions.find((x) => x.symbol === p.symbol);
@@ -95,7 +95,7 @@ export function PortfolioPanel({ positions, onChange, toSymbol, saved }: {
             {({ performance, risk, ...d }) => (
               <>
                 <Tiles items={[
-                  { label: "Value", value: money(d.value) },
+                  { label: `Value on ${day(d.end)}`, value: money(d.value) },
                   { label: "Return if held all along", value: rate(performance.totalReturn, true), hint: `S&P 500: ${rate(performance.benchmarkReturn, true)}` },
                   { label: "Largest drop", value: rate(performance.maxDrawdown) },
                   { label: "Volatility per year", value: rate(risk.volatility) },

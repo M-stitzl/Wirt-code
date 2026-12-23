@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useApi } from "@/lib/api";
-import { compact, day, money, number, tone } from "@/lib/format";
+import { compact, day, dollars, money, number, tone } from "@/lib/format";
 import type { Valuation } from "@/lib/types";
 import styles from "./analysis.module.css";
 import { Panel } from "./panels";
@@ -152,7 +152,7 @@ function FootballField({ data }: { data: Valuation }) {
 
 function Details({ data }: { data: Valuation }) {
   const { dcf, inputs, peers, price } = data;
-  const amount = (sheet: { value: number } | null) => (sheet ? `$${compact(sheet.value)}` : "–");
+  const amount = (sheet: { value: number } | null) => dollars(sheet?.value);
   const period = (sheet: Valuation["inputs"]["revenue"]) => (sheet ? `${sheet.basis === "ttm" ? "last 4 quarters" : "fiscal year"} to ${day(sheet.periodEnd)}` : "not in filings");
   return (
     <>
@@ -163,7 +163,7 @@ function Details({ data }: { data: Valuation }) {
             { label: "Value per share", value: money(dcf.perShare) },
             { label: "Growth priced in", value: rate(dcf.impliedGrowth), hint: "per year, years 1–5, at today's price" },
             { label: "Share of value after year 10", value: rate(dcf.terminalShare, false, 0) },
-            { label: "Enterprise value", value: `$${compact(dcf.enterpriseValue)}` },
+            { label: "Enterprise value", value: dollars(dcf.enterpriseValue) },
           ]} />
           <div className="scroll">
             <table className={styles.sensitivity}>

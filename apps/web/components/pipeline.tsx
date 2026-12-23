@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, post } from "@/lib/api";
 import type { Loaded } from "@/lib/api";
-import { compact, money, tone } from "@/lib/format";
+import { dollars, money, tone } from "@/lib/format";
 import type { Phase, Pipeline } from "@/lib/types";
 import styles from "./analysis.module.css";
 import { Panel } from "./panels";
@@ -76,7 +76,7 @@ export function PipelineForm({ symbol }: { symbol: string }) {
   );
 
   return (
-    <section>
+    <section className={styles.pipeline}>
       <Heading>Drug pipeline (risk-adjusted value)</Heading>
       <p className="hint">Enter your own estimates. No free source knows them, and they are not saved.</p>
       <form onSubmit={submit} noValidate>
@@ -109,8 +109,8 @@ export function PipelineForm({ symbol }: { symbol: string }) {
               <Tiles items={[
                 { label: "Value per share", value: money(d.perShare), hint: `${rate(d.upside, true)} to the price of ${money(d.price)}` },
                 { label: "Range", value: `${money(d.low)} to ${money(d.high)}`, hint: "discount rate ±2 points, peak sales ±20%" },
-                { label: "Overhead", value: `$${compact(d.overheadValue)}`, hint: "present value" },
-                { label: "Cash lasts", value: d.cashRunway.years === null ? "–" : `${d.cashRunway.years} years`, hint: d.cashRunway.burnPerYear ? `burning $${compact(d.cashRunway.burnPerYear)} per year` : "no cash burn reported" },
+                { label: "Overhead", value: dollars(d.overheadValue), hint: "present value" },
+                { label: "Cash lasts", value: d.cashRunway.years === null ? "–" : `${d.cashRunway.years} years`, hint: d.cashRunway.burnPerYear ? `burning ${dollars(d.cashRunway.burnPerYear)} per year` : "no cash burn reported" },
               ]} />
               <div className="scroll">
                 <table>

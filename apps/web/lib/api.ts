@@ -16,7 +16,7 @@ export class ApiError extends Error {
 }
 
 /** Berechnungen aus echten Meldungen und Kursen. Dafür gibt es bewusst keine Beispielwerte. */
-const NEEDS_BACKEND = /^\/api\/(valuation|compare|portfolio|ideas|backtest)\b/;
+const NEEDS_BACKEND = /^\/api\/(valuation|compare|portfolio|ideas|backtest|paper)\b/;
 
 type Problem = { loc?: (string | number)[]; msg?: string };
 

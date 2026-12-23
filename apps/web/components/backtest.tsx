@@ -10,10 +10,11 @@ import { Panel } from "./panels";
 import { Heading, Notes, rate } from "./parts";
 
 const CHECKS: Record<string, string> = {
+  // Der Vergleich mit der ganzen Liste zählt mehr, deshalb zuerst.
   beatsEqualWeight: "Beats holding the whole list",
-  beatsEqualWeightSignificantly: "That lead is probably not luck",
+  beatsEqualWeightSignificantly: "Lead on the list is probably not luck",
   beatsBenchmark: "Beats the sector ETF",
-  beatsBenchmarkSignificantly: "That lead is probably not luck either",
+  beatsBenchmarkSignificantly: "Lead on the ETF is probably not luck",
   worksInBothHalves: "Works in both halves of the period",
   worksForAllLookbacks: "Works for 3, 6, 9 and 12 months lookback",
 };
@@ -32,7 +33,7 @@ export function BacktestPanel({ sector }: { sector: Sector }) {
   const state = useApi<Backtest>(`/api/backtest/momentum?sector=${sector}&${Object.entries(settings).map(([k, v]) => `${k}=${v}`).join("&")}`);
   return (
     <>
-      <p>Rule: each month, buy the stocks that rose most over the lookback and hold them. Only this rule is tested, not the whole ranking.</p>
+      <p className={styles.intro}>Rule: each month, buy the stocks that rose most over the lookback and hold them. Only this rule is tested, not the whole ranking.</p>
       <div className={styles.bar}>
         {FIELDS.map(({ key, label, options }) => (
           <label key={key}>{label}
@@ -48,7 +49,8 @@ export function BacktestPanel({ sector }: { sector: Sector }) {
 }
 
 function Result({ data: d }: { data: Backtest }) {
-  const checks = Object.entries(d.checks);
+  const order = Object.keys(CHECKS);
+  const checks = Object.entries(d.checks).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   const passed = checks.filter(([, ok]) => ok).length;
   const lines = [["Rule", SERIES[0], d.series.strategy], ["Whole list", SERIES[1], d.series.equalWeight], [d.benchmarkSymbol, REFERENCE, d.series.benchmark]] as const;
   const rows = [["Rule", d.strategy], ["Whole list, equal weights", d.equalWeight], [`${d.benchmarkSymbol}, sector ETF`, d.benchmark]] as const;
@@ -58,7 +60,7 @@ function Result({ data: d }: { data: Backtest }) {
       <div className={styles.warning}>
         <strong>{d.approved ? "All checks passed" : `Not proven: ${passed} of ${checks.length} checks passed`}</strong>
         <ul className={styles.checks}>
-          {checks.map(([key, ok]) => <li key={key}><b className={ok ? "up" : "down"}>{ok ? "Yes" : "No"}</b>{CHECKS[key] ?? key}</li>)}
+          {checks.map(([key, ok]) => <li key={key}><b className={ok ? "up" : "down"}>{ok ? "Yes" : "No"}</b><span>{CHECKS[key] ?? key}</span></li>)}
         </ul>
       </div>
       <LineChart dates={d.series.dates} label="Return of the rule, the whole list and the sector ETF" lines={lines.map(([name, color, values]) => ({ name, color, values: values.map((v) => v - 1) }))} />

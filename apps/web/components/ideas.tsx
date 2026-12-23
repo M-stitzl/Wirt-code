@@ -6,10 +6,11 @@ import type { Building, Idea, Ideas, Sector } from "@/lib/types";
 import styles from "./analysis.module.css";
 import { BacktestPanel } from "./backtest";
 import { Panel } from "./panels";
+import { PaperPanel } from "./paper";
 import { Choice, Heading, Notes, rate } from "./parts";
 
 const SECTORS = [["pharma", "Pharma"], ["defense", "Defense"], ["ai", "AI"]] as const;
-const MODES = [["ranking", "Ranking"], ["backtest", "Backtest"]] as const;
+const MODES = [["ranking", "Ranking"], ["backtest", "Backtest"], ["paper", "Track record"]] as const;
 export type IdeaMode = (typeof MODES)[number][0];
 
 const PARTS: Record<Building, string> = { valuation: "Valuation", momentum: "Momentum", earnings: "Earnings", catalyst: "Catalyst", risk: "Risk" };
@@ -29,7 +30,9 @@ export function IdeasPanel({ sector, onSector, mode, onMode, onOpen }: {
         <Choice label="Sector" options={SECTORS} value={sector} onChange={onSector} />
         <Choice label="View" options={MODES} value={mode} onChange={onMode} />
       </div>
-      {mode === "ranking" ? <Ranking key={sector} sector={sector} onOpen={onOpen} /> : <BacktestPanel key={sector} sector={sector} />}
+      {mode === "ranking" && <Ranking sector={sector} onOpen={onOpen} />}
+      {mode === "backtest" && <BacktestPanel sector={sector} />}
+      {mode === "paper" && <PaperPanel sector={sector} />}
     </section>
   );
 }
