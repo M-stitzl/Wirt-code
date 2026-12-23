@@ -1,0 +1,73 @@
+name: Mac-Test (vorübergehend)
+on: { push: { branches: [start-mac] } }
+permissions: { contents: read }
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck start.command
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: |
+          set +e
+          /bin/bash --version | head -1; node --version
+          test -x start.command && echo "ausführbar: ok" || exit 1
+          bad=0; T=$RUNNER_TEMP/t; mkdir $T
+          git config --global user.name t; git config --global user.email t@example.com
+          git init -q --bare $T/r.git; git push -q $T/r.git HEAD:refs/heads/main; git -C $T/r.git symbolic-ref HEAD refs/heads/main
+          git clone -q $T/r.git $T/autor; git clone -q $T/r.git $T/nutzer
+          N=$T/nutzer
+          check() { if eval "$2"; then echo "OK    $1"; else echo "FEHLT $1"; cat $T/log; bad=1; fi; }
+          run() { "$N/start.command" --no-browser >$T/log 2>&1; }
+          up() { (exec 3<>/dev/tcp/127.0.0.1/$1) 2>/dev/null; }
+          down() { for i in $(seq 20); do up 8000 || up 3000 || return 0; sleep 0.5; done; return 1; }
+          ready() { for i in $(seq 200); do grep -q "Terminal läuft" $T/log && return 0; sleep 0.5; done; return 1; }
+
+          run; check "aktuell, .env wird angelegt" 'grep -q "schon die neueste" $T/log && grep -q "wurde angelegt" $T/log && test -f $N/.env'
+          run; check "SEC_USER_AGENT fehlt" 'grep -q "fehlt SEC_USER_AGENT" $T/log'
+          printf 'SEC_USER_AGENT="Test test@example.com"\nFINNHUB_API_KEY=\n' > $N/.env
+          (PATH=/usr/bin:/bin; sed 's#:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin##' $N/start.command > $N/kopie; /bin/bash $N/kopie --no-browser --no-update >$T/log 2>&1); rm $N/kopie
+          check "Programme fehlen" 'grep -q "brew install uv node" $T/log'
+          echo x >> $N/README.md; mv $N/.env $N/env; run; check "eigene Änderung" 'grep -q "eigene Änderungen" $T/log'; git -C $N checkout -q README.md
+          rm -f $N/.env; git -C $N switch -q -c x; run; check "anderer Branch" 'grep -q "auf dem Branch .x." $T/log'; git -C $N switch -q main
+          rm -f $N/.env; git -C $N remote set-url origin https://127.0.0.1:9/x; run; check "offline" 'grep -q "Update nicht möglich" $T/log && grep -q "Voraussetzungen" $T/log'; git -C $N remote set-url origin $T/r.git
+          mv $N/env $N/.env
+
+          sed -i '' 's/"Voraussetzungen prüfen"/"Voraussetzungen NEU"/' $T/autor/start.command; git -C $T/autor commit -qam "Neuer Stand"; git -C $T/autor push -q
+          "$N/start.command" --no-browser >$T/log 2>&1 &
+          ready; check "Update und Start" 'grep -q "Neuer Stand" $T/log && grep -q "Voraussetzungen NEU" $T/log'
+          check "Backend antwortet" 'curl -fs -o /dev/null http://127.0.0.1:8000/openapi.json'
+          check "Frontend antwortet" 'curl -fs -m 60 -o /dev/null http://127.0.0.1:3000'
+          check "nur lokal erreichbar" '! lsof -nP -iTCP:3000 -iTCP:8000 -sTCP:LISTEN | grep -v "127.0.0.1" | grep LISTEN'
+          cp $T/log $T/log1; /bin/bash $N/start.command --no-browser >$T/log 2>&1; check "zweiter Start" 'grep -q "schon belegt" $T/log'
+          kill $(lsof -tiTCP:3000 -sTCP:LISTEN); check "Absturz räumt auf" down
+          # Echtes Terminal: Strg+C und Schließen des Fensters
+          cat > $T/pty.py <<'P'
+          import os, pty, sys, time, signal, select
+          path, how = sys.argv[1:]
+          pid, fd = pty.fork()
+          if pid == 0: os.execv(path, [path, "--no-browser"])
+          out, end = b"", time.time() + 90
+          while "Terminal läuft".encode() not in out and time.time() < end:
+              if select.select([fd], [], [], 1)[0]:
+                  try: out += os.read(fd, 4096)
+                  except OSError: break
+          print(out.decode(errors="replace")[-300:])
+          time.sleep(1)
+          if how == "ctrl-c": os.write(fd, b"\x03")
+          else: os.close(fd)
+          for _ in range(20):
+              if os.waitpid(pid, os.WNOHANG)[0]: sys.exit(0)
+              time.sleep(0.5)
+          sys.exit(1)
+          P
+          python3 $T/pty.py $N/start.command ctrl-c >$T/log 2>&1; r=$?; check "Strg+C räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
+          python3 $T/pty.py $N/start.command close >$T/log 2>&1; r=$?; check "Fenster schließen räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
+          sleep 1; check "keine Restprozesse" '! pgrep -fl "uvicorn main:app|next/dist"'
+          exit $bad
