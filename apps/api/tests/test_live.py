@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from main import app
+from providers.yahoo import load_outlook
 
 pytestmark = pytest.mark.live
 
@@ -48,3 +49,12 @@ def test_live_quotes(client):
             assert message["type"] == "quote", message
             seen[message["symbol"]] += 1
     assert seen["BTC/USD"] >= 2 and seen["AAPL"]
+
+
+@pytest.mark.live
+def test_yahoo_outlook_has_the_fields_for_ideas():
+    found = load_outlook("LLY")
+    assert found["nextEarnings"]["date"].year >= 2026
+    assert isinstance(found["nextEarnings"]["estimated"], bool)
+    assert found["surprises"]
+    assert {"0m", "-3m"} <= found["recommendations"].keys()
