@@ -16,9 +16,21 @@ Ticker und Befehl eintippen, Enter, Ergebnis im Panel. Das Terminal läuft nur l
    `FINNHUB_API_KEY` und `SEC_USER_AGENT` eintragen, speichern und `start.bat` erneut starten.
 3. Der Browser öffnet http://127.0.0.1:3000. Oben rechts steht „Backend connected“.
 
-Beenden: Strg+C oder das Fenster schließen.
+## Starten (Mac)
 
-Beim Start holt `start.bat` automatisch die neueste Version von `main`. Auf anderen Branches oder mit
+1. Einmalig im Terminal installieren, mit Homebrew von https://brew.sh:
+   ```
+   brew install uv node
+   ```
+2. Das Repo mit `git clone` oder GitHub Desktop holen, nicht als ZIP: Heruntergeladene Skripte
+   blockiert macOS.
+3. `start.command` im Finder doppelklicken. Weiter wie unter Windows ab Schritt 2.
+
+## Beenden und aktualisieren
+
+Beenden: Strg+C (Mac: Control+C) oder das Fenster schließen.
+
+Beim Start holt das Skript automatisch die neueste Version von `main`. Auf anderen Branches oder mit
 eigenen, nicht committeten Änderungen passiert das nicht. Läuft das Terminal schon, zum Aktualisieren
 schließen und neu starten.
 

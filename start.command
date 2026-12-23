@@ -141,4 +141,3 @@ Homebrew (brew) gibt es auf https://brew.sh"
 }
 
 main "$@"
-exit

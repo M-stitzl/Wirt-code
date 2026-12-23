@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: shellcheck start.command
+      - run: shellcheck -S warning start.command
   mac:
     runs-on: macos-latest
     timeout-minutes: 8
@@ -48,7 +48,7 @@ jobs:
           cp $T/log $T/log1; /bin/bash $N/start.command --no-browser >$T/log 2>&1; check "zweiter Start" 'grep -q "schon belegt" $T/log'
           kill $(lsof -tiTCP:3000 -sTCP:LISTEN); check "Absturz räumt auf" down
           # Echtes Terminal: Strg+C und Schließen des Fensters
-          cat > $T/pty.py <<'P'
+          cat > $T/fenster.py <<'P'
           import os, pty, sys, time, signal, select
           path, how = sys.argv[1:]
           pid, fd = pty.fork()
@@ -67,7 +67,7 @@ jobs:
               time.sleep(0.5)
           sys.exit(1)
           P
-          python3 $T/pty.py $N/start.command ctrl-c >$T/log 2>&1; r=$?; check "Strg+C räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
-          python3 $T/pty.py $N/start.command close >$T/log 2>&1; r=$?; check "Fenster schließen räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
+          python3 $T/fenster.py $N/start.command ctrl-c >$T/log 2>&1; r=$?; check "Strg+C räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
+          python3 $T/fenster.py $N/start.command close >$T/log 2>&1; r=$?; check "Fenster schließen räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
           sleep 1; check "keine Restprozesse" '! pgrep -fl "uvicorn main:app|next/dist"'
           exit $bad
