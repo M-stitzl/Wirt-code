@@ -20,6 +20,7 @@ arbeitest. Änderungen an `contracts/` vorher mit allen absprechen.
 - `GET /api/compare?symbols=AAPL,MSFT&range=1y` (COMP)
 - `GET /api/portfolio?positions=AAPL:10,MSFT:5&range=1y` (PORT)
 - `GET /api/valuation/{symbol}?growth=0.08&discountRate=0.09` (VAL)
+- `GET /api/paper?sector=pharma` (Papierdepot: was aus den Ranglisten wurde)
 - `GET /api/ideas?sector=pharma` (IDEA, Rangliste mit Begründung)
 - `GET /api/backtest/momentum?sector=pharma` (Backtest, Grundlage für IDEA)
 - `POST /api/valuation/{symbol}/rnpv` (VAL für Pharma, Wirkstoffe als JSON)
@@ -39,6 +40,8 @@ Jede REST-Antwort: `{"data": ..., "source": "sec", "asOf": "2026-12-22T21:00:00Z
 ## Supabase
 - Speichert Watchlist und Einstellungen je Person (`TERMINAL_PROFILE`). Ohne Zugangsdaten läuft alles, nur ohne Speichern.
 - Nur das Backend greift zu, mit `SUPABASE_SECRET_KEY`. Neue Tabellen brauchen RLS und ausdrückliche Rechte für `service_role`.
+- Papierdepot: `recorder.py` hält je Woche und Sektor die erste Rangliste fest. Einträge nie ändern oder löschen,
+  sonst ist die Auswertung wertlos.
 - Änderungen an der Datenbank nur als Datei in `supabase/migrations/`. Keine Kursdaten speichern (Lizenz).
 
 ## Regeln

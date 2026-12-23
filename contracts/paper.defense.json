@@ -1,0 +1,173 @@
+{
+  "data": {
+    "sector": "defense",
+    "sectorName": "Rüstung und Luftfahrt",
+    "benchmarkSymbol": "ITA",
+    "rules": {
+      "top": 5,
+      "holdDays": 40,
+      "costBps": 10.0,
+      "minFinished": 8
+    },
+    "summary": {
+      "recorded": 3,
+      "finished": 1,
+      "enough": false,
+      "averageExcessVsBenchmark": -0.0291,
+      "averageExcessVsWholeList": -0.0098,
+      "shareAheadOfBenchmark": 0,
+      "averageRankCorrelation": 0.21
+    },
+    "snapshots": [
+      {
+        "week": "2024-12-23",
+        "recordedAt": "2024-12-24T22:00:00Z",
+        "status": "waiting",
+        "entryDate": null,
+        "lastDate": null,
+        "daysHeld": 0,
+        "top": null,
+        "wholeList": null,
+        "benchmark": null,
+        "excessVsBenchmark": null,
+        "excessVsWholeList": null,
+        "rankCorrelation": null,
+        "picks": [
+          {
+            "symbol": "LMT",
+            "rank": 1,
+            "score": 90,
+            "return": null
+          },
+          {
+            "symbol": "RTX",
+            "rank": 2,
+            "score": 89,
+            "return": null
+          },
+          {
+            "symbol": "NOC",
+            "rank": 3,
+            "score": 88,
+            "return": null
+          },
+          {
+            "symbol": "GD",
+            "rank": 4,
+            "score": 87,
+            "return": null
+          },
+          {
+            "symbol": "LHX",
+            "rank": 5,
+            "score": 86,
+            "return": null
+          }
+        ],
+        "withoutPrices": []
+      },
+      {
+        "week": "2024-12-02",
+        "recordedAt": "2024-12-04T22:00:00Z",
+        "status": "running",
+        "entryDate": "2024-12-05",
+        "lastDate": "2024-12-24",
+        "daysHeld": 13,
+        "top": -0.0134,
+        "wholeList": 0.0067,
+        "benchmark": -0.0044,
+        "excessVsBenchmark": -0.009,
+        "excessVsWholeList": -0.0201,
+        "rankCorrelation": -0.02,
+        "picks": [
+          {
+            "symbol": "RTX",
+            "rank": 1,
+            "score": 90,
+            "return": 0.027
+          },
+          {
+            "symbol": "NOC",
+            "rank": 2,
+            "score": 89,
+            "return": -0.0024
+          },
+          {
+            "symbol": "GD",
+            "rank": 3,
+            "score": 88,
+            "return": -0.0127
+          },
+          {
+            "symbol": "LHX",
+            "rank": 4,
+            "score": 87,
+            "return": -0.0253
+          },
+          {
+            "symbol": "BA",
+            "rank": 5,
+            "score": 86,
+            "return": -0.0489
+          }
+        ],
+        "withoutPrices": []
+      },
+      {
+        "week": "2024-09-30",
+        "recordedAt": "2024-10-02T22:00:00Z",
+        "status": "finished",
+        "entryDate": "2024-10-03",
+        "lastDate": "2024-11-28",
+        "daysHeld": 40,
+        "top": -0.0326,
+        "wholeList": -0.0228,
+        "benchmark": -0.0035,
+        "excessVsBenchmark": -0.0291,
+        "excessVsWholeList": -0.0098,
+        "rankCorrelation": 0.21,
+        "picks": [
+          {
+            "symbol": "NOC",
+            "rank": 1,
+            "score": 90,
+            "return": -0.0197
+          },
+          {
+            "symbol": "GD",
+            "rank": 2,
+            "score": 89,
+            "return": 0.0093
+          },
+          {
+            "symbol": "LHX",
+            "rank": 3,
+            "score": 88,
+            "return": -0.0149
+          },
+          {
+            "symbol": "BA",
+            "rank": 4,
+            "score": 87,
+            "return": -0.0587
+          },
+          {
+            "symbol": "HII",
+            "rank": 5,
+            "score": 86,
+            "return": -0.0692
+          }
+        ],
+        "withoutPrices": []
+      }
+    ],
+    "limitations": [
+      "Unter 8 abgeschlossenen Wochen sagt der Durchschnitt nichts aus.",
+      "Die Zeiträume überschneiden sich. Acht Einträge zählen deshalb viel weniger als acht unabhängige Versuche.",
+      "Festgehalten wird nur in Wochen, in denen das Terminal bei jemandem lief."
+    ]
+  },
+  "source": "supabase, yfinance",
+  "asOf": "2024-12-24T05:00:00Z",
+  "delayed": true
+}
