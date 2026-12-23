@@ -63,12 +63,22 @@ jobs:
           time.sleep(1)
           if how == "ctrl-c": os.write(fd, b"\x03")
           else: os.close(fd)
-          for _ in range(20):
-              if os.waitpid(pid, os.WNOHANG)[0]: sys.exit(0)
-              time.sleep(0.5)
-          sys.exit(1)
+          start, rest, code = time.time(), b"", None
+          while time.time() < start + 10:
+              done, status = os.waitpid(pid, os.WNOHANG)
+              if done: code = os.waitstatus_to_exitcode(status); break
+              # Wie ein echtes Terminal weiterlesen
+              if how == "ctrl-c" and select.select([fd], [], [], 0.2)[0]:
+                  try: rest += os.read(fd, 4096)
+                  except OSError: time.sleep(0.2)
+              else: time.sleep(0.2)
+          print("DANACH:", rest.decode(errors="replace"))
+          print(f"ENDE {how}: Code {code} nach {time.time() - start:.1f}s", flush=True)
+          if code is None: os.system("ps -axo pid,ppid,pgid,stat,command | grep -E 'start.command|uvicorn|next' | grep -v grep")
+          sys.exit(0 if code is not None else 1)
           P
-          python3 $T/fenster.py $N/start.command ctrl-c >$T/log 2>&1; r=$?; check "Strg+C räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
+          python3 $T/fenster.py $N/start.command ctrl-c >$T/log 2>&1; r=$?; check "Strg+C räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'; grep -a ENDE $T/log
           python3 $T/fenster.py $N/start.command close >$T/log 2>&1; r=$?; check "Fenster schließen räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
+          grep -a ENDE $T/log
           sleep 1; check "keine Restprozesse" '! pgrep -fl "uvicorn main:app|next/dist"'
           exit $bad
