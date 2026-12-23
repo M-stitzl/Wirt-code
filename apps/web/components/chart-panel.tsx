@@ -37,7 +37,7 @@ export function ChartPanel({ symbol, range, onRange, feed }: { symbol: string; r
           <p className="notice">This view needs prices within the day. The running backend does not provide them yet (GET /api/intraday).</p>
         ) : (
           <>
-            <Panel state={span && !missing ? fine : daily}>{(bars) => <PriceChart bars={bars} symbol={symbol} range={range} />}</Panel>
+            <Panel state={span && !missing ? fine : daily}>{(bars) => <PriceChart key={`${symbol} ${range}`} bars={bars} symbol={symbol} range={range} />}</Panel>
             {missing && <p className="notice">Showing daily closes. Hourly prices need the newer backend (GET /api/intraday).</p>}
           </>
         )}
@@ -65,7 +65,7 @@ function LiveChart({ symbol, history, feed }: { symbol: string; history: Loaded<
   return (
     <>
       <Panel state={{ result: source && { data: bars, source: source.source, asOf: source.asOf, delayed: source.delayed } }}>
-        {(data) => <PriceChart bars={data} symbol={symbol} range="live" />}
+        {(data) => <PriceChart key={symbol} bars={data} symbol={symbol} range="live" />}
       </Panel>
       {ticks.length > 0 && past.length > 0 && history.result && (
         <p className="notice">Before {stamp(ticks[0].time, zone)}: minute prices from {sourceName(history.result.source)}{history.result.delayed && ", delayed"}.</p>

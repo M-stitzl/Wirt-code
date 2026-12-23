@@ -107,10 +107,18 @@ svg.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentCol
 .plot > .meta, .plot > .error, .plot > .skeleton { margin-inline: 24px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 24px; min-height: 40px; padding: 16px 24px 4px; font-size: 14px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 16px; height: 2px; margin-right: 8px; vertical-align: middle; }
+.zoombar { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 44px; padding: 0 24px 8px; font-size: 14px; color: var(--mute); }
+.zoombar p { display: flex; flex-wrap: wrap; gap: 0 16px; min-width: 0; margin: 0; white-space: normal; } .zoombar time { color: var(--cool); } .zoombar b { font-weight: 500; }
+.zoombar div { display: flex; flex: none; border: 1px solid var(--line-2); border-radius: var(--control); overflow: hidden; }
+.zoombar button { display: grid; place-items: center; min-width: 40px; height: 34px; padding: 0 12px; color: var(--ink-2); transition: background-color var(--quick), color var(--quick); }
+.zoombar button + button { border-left: 1px solid var(--line-2); } .zoombar button svg { width: 18px; }
+.zoombar button:hover:enabled { background: var(--raise); color: var(--ink); } .zoombar button:active:enabled { background: var(--amber-soft); }
+.zoombar button:disabled { background: var(--bg); color: color-mix(in oklab, var(--mute) 60%, var(--bg)); cursor: not-allowed; } .zoombar button:focus-visible { outline-offset: -2px; }
 .chartbox { position: relative; margin-left: 24px; }
-.chart { display: block; width: 100%; height: 380px; cursor: crosshair; touch-action: pan-y; }
+.chart { display: block; width: 100%; height: 380px; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart text { font: 14px var(--mono); fill: var(--mute); }
 .chart .cross path:not(.tag) { stroke: var(--amber); stroke-width: 1; stroke-dasharray: 3 4; opacity: .8; }
+.chart .cross .picked { fill: var(--amber); opacity: .14; }
 .chart .cross .tag { fill: var(--amber); } .chart .cross text { fill: var(--amber-ink); font-weight: 500; }
 .tip { position: absolute; z-index: 2; top: 0; left: 0; width: 216px; padding: 12px 16px; background: color-mix(in oklab, var(--deep) 94%, transparent); border: 1px solid var(--line-2); border-radius: var(--card); box-shadow: 0 8px 24px color-mix(in oklab, var(--deep) 70%, transparent); font-size: 14px; line-height: 20px; pointer-events: none; transition: transform var(--quick); }
 .tip time, .tip strong, .tip b, .tip dd { font-family: var(--mono); font-weight: 500; }
@@ -188,5 +196,5 @@ td:first-child, th:first-child { padding-left: 0; } td:last-child, th:last-child
   .body:not(.text) > .ranges { display: flex; margin-right: 16px; } .ranges button { flex: 1; height: 44px; min-width: 0; padding: 0 4px; }
   .exchanges button { padding: 0 12px; font-size: 16px; }
   .plot { min-height: 0; } .plot > .meta, .plot > .error, .plot > .skeleton { margin-inline: 16px; }
-  .legend { padding-inline: 16px; } .chart { height: 320px; } .chartbox { margin-left: 12px; } .notice { margin-inline: 16px; } .chart text { font-size: 13px; }
+  .legend { padding-inline: 16px; } .chart { height: 320px; } .chartbox { margin-left: 12px; } .zoombar { min-height: 72px; padding-inline: 16px; } .zoombar button { padding: 0 8px; } .zoombar p span { display: none; } .zoombar button { height: 44px; min-width: 44px; } .notice { margin-inline: 16px; } .chart text { font-size: 13px; }
 }
