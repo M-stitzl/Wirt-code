@@ -25,4 +25,10 @@ schließen und neu starten.
 Jeder nutzt seinen eigenen kostenlosen Key von https://finnhub.io, weil Finnhub das Teilen von Daten
 nicht erlaubt. `.env` nie weitergeben oder einchecken.
 
+## Watchlist speichern (freiwillig)
+
+In `.env` eintragen: `TERMINAL_PROFILE` (dein Name, z. B. `stefan`), `SUPABASE_URL` und
+`SUPABASE_SECRET_KEY` aus dem Supabase-Dashboard unter Project Settings > API Keys. Danach neu
+starten. Der Secret Key öffnet die ganze Datenbank: nie einchecken oder weitergeben.
+
 Regeln und Aufbau: [CLAUDE.md](CLAUDE.md) · API-Antworten: [contracts/README.md](contracts/README.md)

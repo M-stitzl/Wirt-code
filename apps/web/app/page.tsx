@@ -10,6 +10,7 @@ import type { Feed } from "@/lib/api";
 import { demoName } from "@/lib/demo";
 import { change, currencyOf, isCrypto, money, sourceName, stamp, tone, ZoneContext, ZONES } from "@/lib/format";
 import type { Zone } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 import type { Bar, Quote, Range, SearchHit } from "@/lib/types";
 import { useProfile } from "./company/api";
 import { FundamentalsPanel, KeyFigures, ProfilePanel } from "./company/panels";
@@ -154,6 +155,11 @@ export default function Home() {
   const [now, setNow] = useState<Date | null>(null);
   const commandRef = useRef<HTMLInputElement>(null);
   const feed = useQuotes([...watchlist, symbol]);
+  const saving = usePreferences(feed.status === "open", { watchlist, zone, range }, (stored) => {
+    setWatchlist(stored.watchlist);
+    setZone(stored.zone);
+    setRange(stored.range);
+  });
 
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -421,8 +427,10 @@ export default function Home() {
               <select value={range} onChange={(e) => setRange(e.target.value as Range)}>{RANGE_KEYS.map((r) => <option key={r} value={r}>{RANGES[r]}</option>)}</select>
             </label>
             <p className="hint">
-              {demo ? "This page shows made-up sample data. Real data needs the backend, see apps/web/README.md." : "Data comes from your own backend."} Settings reset when you reload the page.
+              {demo ? "This page shows made-up sample data. Real data needs the backend, see apps/web/README.md." : "Data comes from your own backend."}{" "}
+              {saving.status === "saved" ? "Watchlist and settings are saved in Supabase." : "Changes are lost when you reload the page."}
             </p>
+            {!demo && saving.message && <p className="error" role="alert">Not saved: {saving.message}</p>}
           </section>
         )}
       </main>
