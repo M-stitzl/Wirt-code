@@ -1,7 +1,7 @@
 # Finanzterminal
 
 Lokal laufendes Terminal: Ticker und Befehl eintippen, Enter, Ergebnis im Panel.
-Heute: DES, GP, FA, CN, W. Nicht heute: Login, Hosting, Orderausführung, Optionen, Anleihen.
+Heute: GP, DES, FA, VAL, CN, COMP, PORT, IDEA, BT (Backtest), W. Nicht heute: Login, Hosting, Orderausführung, Optionen, Anleihen.
 
 ## Struktur und Zuständigkeit
 - `apps/web/`: Next.js, Frontend und Bedienung
@@ -38,7 +38,7 @@ Jede REST-Antwort: `{"data": ..., "source": "sec", "asOf": "2026-12-22T21:00:00Z
   Antworten cachen.
 
 ## Supabase
-- Speichert Watchlist und Einstellungen je Person (`TERMINAL_PROFILE`). Ohne Zugangsdaten läuft alles, nur ohne Speichern.
+- Speichert Watchlist, Stückzahlen für PORT und Einstellungen je Person (`TERMINAL_PROFILE`). Ohne Zugangsdaten läuft alles, nur ohne Speichern.
 - Nur das Backend greift zu, mit `SUPABASE_SECRET_KEY`. Neue Tabellen brauchen RLS und ausdrückliche Rechte für `service_role`.
 - Papierdepot: `recorder.py` hält je Woche und Sektor die erste Rangliste fest. Einträge nie ändern oder löschen,
   sonst ist die Auswertung wertlos.

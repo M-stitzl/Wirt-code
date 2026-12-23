@@ -14,12 +14,21 @@ router = APIRouter(prefix="/api")
 Pair = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9.\-]{0,9}(/[A-Z]{3,5})?$")]
 
 
+class Position(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    symbol: Pair
+    shares: Annotated[float, Field(gt=0, le=1e9, allow_inf_nan=False)]
+
+
 class Preferences(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     watchlist: Annotated[list[Pair], Field(max_length=100)]
     zone: Literal["UTC", "Europe/Berlin", "America/New_York"]
     range: Literal["live", "1d", "5d", "1mo", "3mo", "6mo", "1y", "5y"]
+    # Vorgabe, damit vor PORT gespeicherte Einstellungen gültig bleiben.
+    positions: Annotated[list[Position], Field(max_length=20)] = []
 
 
 def get_store(request: Request) -> SupabaseClient:

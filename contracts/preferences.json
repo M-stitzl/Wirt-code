@@ -2,7 +2,8 @@
   "data": {
     "watchlist": ["AAPL", "MSFT", "BTC/USD"],
     "zone": "Europe/Berlin",
-    "range": "1y"
+    "range": "1y",
+    "positions": [{ "symbol": "AAPL", "shares": 10 }]
   },
   "source": "supabase",
   "asOf": "2026-12-23T00:00:00Z",
