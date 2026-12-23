@@ -66,7 +66,7 @@ async def _peers(
     return result, [name for name in names if name not in result]
 
 
-async def _statements(raw: dict) -> tuple[list[dict], list[dict]]:
+async def statements(raw: dict) -> tuple[list[dict], list[dict]]:
     """Letzte Quartale und Jahre, nur für Abschlüsse in Dollar."""
     annual = await asyncio.to_thread(annual_fundamentals, raw, 4)
     if annual["currency"] != "USD":
@@ -109,7 +109,7 @@ async def valuation(
         finnhub.metrics(ticker),
         _peers(finnhub, ticker, peers),
     )
-    quarters, annual = await _statements(facts.data)
+    quarters, annual = await statements(facts.data)
     cover = shares_outstanding(facts.data, datetime.now(UTC).date())
     sic = str(submissions.data.get("sic") or "")
     data = value_company(
@@ -191,7 +191,7 @@ async def pipeline(
     facts, quote, metrics = await asyncio.gather(
         sec.company_facts(cik), finnhub.quote(ticker), finnhub.metrics(ticker)
     )
-    quarters, annual = await _statements(facts.data)
+    quarters, annual = await statements(facts.data)
     recent = quarters or annual
     today = datetime.now(UTC).date()
     cover = shares_outstanding(facts.data, today)

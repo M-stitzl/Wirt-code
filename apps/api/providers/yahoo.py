@@ -38,15 +38,39 @@ def load_latest(ticker: str) -> tuple[pd.Series, float, datetime]:
     return closes, float(meta["regularMarketPrice"]), moment
 
 
+def load_outlook(symbol: str) -> dict[str, Any]:
+    """Nächster Quartalstermin, Gewinnüberraschungen und Analystenmeinungen."""
+    ticker = yf.Ticker(symbol.replace(".", "-"))
+    info = ticker.info
+    moment = info.get("earningsTimestampStart")
+    history, opinions = ticker.earnings_history, ticker.recommendations
+    surprises = [] if history is None or history.empty else history["surprisePercent"].dropna()
+    rows = [] if opinions is None or opinions.empty else opinions.to_dict("records")
+    return {
+        "nextEarnings": {
+            "date": pd.Timestamp(moment, unit="s", tz="America/New_York").date(),
+            # Ohne Angabe gilt ein Termin als geschätzt.
+            "estimated": info.get("isEarningsDateEstimate") is not False,
+        }
+        if moment
+        else None,
+        "surprises": [float(value) for value in surprises],
+        "recommendations": {row["period"]: row for row in rows},
+    }
+
+
 class YahooClient:
     def __init__(
         self,
         load: Callable[[str, str, date], tuple[pd.DataFrame, datetime]] = load_history,
         latest: Callable[[str], tuple[pd.Series, float, datetime]] = load_latest,
+        outlook: Callable[[str], dict[str, Any]] = load_outlook,
     ) -> None:
         self._load = load
         self._latest = latest
-        self._cache = TTLCache(64)
+        self._outlook = outlook
+        self._outlook_gate = asyncio.Semaphore(6)
+        self._cache = TTLCache(192)
 
     async def history(
         self, symbol: str, interval: str, span: str
@@ -84,6 +108,13 @@ class YahooClient:
         return await self._cache.get(
             f"latest:{ticker}", 60, lambda: self._call(ticker, self._latest, ticker)
         )
+
+    async def outlook(self, symbol: str) -> dict[str, Any]:
+        async def load() -> dict[str, Any]:
+            async with self._outlook_gate:
+                return await self._call(symbol, self._outlook, symbol)
+
+        return await self._cache.get(f"outlook:{symbol}", 6 * 3600, load)
 
     async def _call(self, symbol: str, load: Callable[..., Any], *args: Any) -> Any:
         try:

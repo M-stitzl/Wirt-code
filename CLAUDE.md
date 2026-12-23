@@ -20,6 +20,7 @@ arbeitest. Änderungen an `contracts/` vorher mit allen absprechen.
 - `GET /api/compare?symbols=AAPL,MSFT&range=1y` (COMP)
 - `GET /api/portfolio?positions=AAPL:10,MSFT:5&range=1y` (PORT)
 - `GET /api/valuation/{symbol}?growth=0.08&discountRate=0.09` (VAL)
+- `GET /api/ideas?sector=pharma` (IDEA, Rangliste mit Begründung)
 - `GET /api/backtest/momentum?sector=pharma` (Backtest, Grundlage für IDEA)
 - `POST /api/valuation/{symbol}/rnpv` (VAL für Pharma, Wirkstoffe als JSON)
 - `GET /api/fundamentals/{symbol}?period=annual` oder `period=quarterly`
