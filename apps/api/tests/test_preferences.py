@@ -11,7 +11,8 @@ from providers.supabase import SupabaseClient
 from routers.preferences import get_store
 
 URL = "https://projekt.supabase.co"
-GOOD = {"watchlist": ["AAPL", "BRK.B", "BTC/USD"], "zone": "Europe/Berlin", "range": "6mo"}
+GOOD = {"watchlist": ["AAPL", "BRK.B", "BTC/USD"], "zone": "Europe/Berlin", "range": "6mo",
+        "positions": [{"symbol": "AAPL", "shares": 10}, {"symbol": "BTC/USD", "shares": 0.5}]}
 
 
 class FakeSupabase:
@@ -87,11 +88,21 @@ def test_duplicates_are_removed():
     {"zone": "Mars"},
     {"range": "7y"},
     {"admin": True},
+    {"positions": [{"symbol": "AAPL", "shares": 0}]},
+    {"positions": [{"symbol": "AAPL", "shares": 1, "price": 5}]},
+    {"positions": [{"symbol": "AAPL", "shares": 1}] * 21},
 ])
 def test_invalid_input_is_never_stored(wrong):
     fake = FakeSupabase()
     assert client(fake).put("/api/preferences", json=GOOD | wrong).status_code == 422
     assert fake.requests == []
+
+
+def test_data_saved_before_positions_existed_still_loads():
+    fake = FakeSupabase()
+    old = {k: v for k, v in GOOD.items() if k != "positions"}
+    fake.rows["manuel"] = {"data": old, "updated_at": "2026-12-23T00:00:00+00:00"}
+    assert client(fake).get("/api/preferences").json()["data"] == old | {"positions": []}
 
 
 def test_unusable_stored_data_counts_as_empty():

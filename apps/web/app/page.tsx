@@ -4,8 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { Sparkline } from "@/components/chart";
 import { ChartPanel, RANGE_KEYS, RANGES } from "@/components/chart-panel";
+import { ComparePanel, MAX_COMPARED } from "@/components/compare";
 import { Icon } from "@/components/icon";
+import { IdeasPanel } from "@/components/ideas";
+import type { IdeaMode } from "@/components/ideas";
 import { barsPath, Insight, Markets, News, NO_FILINGS, SampleFacts, usePrice } from "@/components/panels";
+import { PortfolioPanel } from "@/components/portfolio";
+import { ValuationPanel } from "@/components/valuation";
 import { useApi, useQuotes } from "@/lib/api";
 import type { Feed } from "@/lib/api";
 import { demoName } from "@/lib/demo";
@@ -13,16 +18,18 @@ import { EXCHANGES, usMarketOpen } from "@/lib/exchanges";
 import { change, currencyOf, isCrypto, money, sourceName, stamp, tone, ZoneContext, ZONES } from "@/lib/format";
 import type { Zone } from "@/lib/format";
 import { usePreferences } from "@/lib/preferences";
-import type { Bar, Quote, Range, SearchHit } from "@/lib/types";
+import type { Bar, Position, Quote, Range, SearchHit, Sector } from "@/lib/types";
 import { useProfile } from "./company/api";
 import { FundamentalsPanel, KeyFigures, ProfilePanel } from "./company/panels";
 
-type Command = "GP" | "DES" | "FA" | "CN" | "W";
-type View = "Terminal" | "Watchlist" | "Markets" | "News" | "Settings";
+/** Befehle, die als Reiter beim Wertpapier stehen. */
+type Tab = "GP" | "DES" | "FA" | "VAL" | "CN";
+type Command = Tab | "COMP" | "PORT" | "IDEA" | "BT" | "W";
+type View = "Terminal" | "Watchlist" | "Compare" | "Portfolio" | "Ideas" | "Markets" | "News" | "Settings";
 
-const COMMANDS: Record<Command, string> = { GP: "Chart", DES: "Profile", FA: "Fundamentals", CN: "News", W: "Watchlist" };
-const FUNCTIONS: Exclude<Command, "W">[] = ["GP", "DES", "FA", "CN"];
-const VIEWS: View[] = ["Terminal", "Watchlist", "Markets", "News", "Settings"];
+const COMMANDS: Record<Command, string> = { GP: "Chart", DES: "Profile", FA: "Fundamentals", VAL: "Valuation", CN: "News", COMP: "Compare returns", PORT: "Portfolio", IDEA: "Ideas", BT: "Backtest", W: "Watchlist" };
+const FUNCTIONS: Tab[] = ["GP", "DES", "FA", "VAL", "CN"];
+const VIEWS: View[] = ["Terminal", "Watchlist", "Compare", "Portfolio", "Ideas", "Markets", "News", "Settings"];
 const ZONE_KEYS = Object.keys(ZONES) as Zone[];
 const FEED: Record<Feed["status"], string> = { demo: "Sample data", connecting: "Connecting…", open: "Backend connected", offline: "Backend offline" };
 
@@ -117,10 +124,14 @@ function WatchRow({ symbol, active, live, zone, onOpen, onRemove }: { symbol: st
 export default function Home() {
   const [view, setView] = useState<View>("Terminal");
   const [symbol, setSymbol] = useState("AAPL");
-  const [command, setCommand] = useState<Exclude<Command, "W">>("GP");
+  const [command, setCommand] = useState<Tab>("GP");
   const [range, setRange] = useState<Range>("1y");
   const [zone, setZone] = useState<Zone>("UTC");
   const [watchlist, setWatchlist] = useState(["AAPL", "MSFT", "NVDA", "GOOGL", "BTC/USD"]);
+  const [compared, setCompared] = useState(["AAPL", "MSFT", "NVDA"]);
+  const [positions, setPositions] = useState<Position[]>([]);
+  const [sector, setSector] = useState<Sector>("pharma");
+  const [ideaMode, setIdeaMode] = useState<IdeaMode>("ranking");
   /** Börse, deren Liste rechts steht. null: die eigene Watchlist. */
   const [exchange, setExchange] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -136,10 +147,11 @@ export default function Home() {
   const market = EXCHANGES.find((e) => e.id === exchange);
   const listed = market?.symbols ?? watchlist;
   const feed = useQuotes([...watchlist, ...listed, symbol], view === "Terminal" && command === "GP" && range === "live" ? symbol : null);
-  const saving = usePreferences(feed.status === "open", { watchlist, zone, range }, (stored) => {
+  const saving = usePreferences(feed.status === "open", { watchlist, zone, range, positions }, (stored) => {
     setWatchlist(stored.watchlist);
     setZone(stored.zone);
     setRange(stored.range);
+    setPositions(stored.positions);
   });
 
   useEffect(() => {
@@ -175,6 +187,17 @@ export default function Home() {
       : (Object.keys(COMMANDS) as Command[]).filter((c) => c.startsWith(last)).map((c) => ({ key: c, label: COMMANDS[c] }));
   const items = open ? [...commandHits, ...hits].slice(0, 8) : [];
 
+  function compareSymbols(words: string[]): boolean {
+    const symbols = [...new Set(words.map(toSymbol))];
+    if (!symbols.length || symbols.length > MAX_COMPARED || symbols.includes(null)) {
+      setError(`Enter 1 to ${MAX_COMPARED} symbols, for example AAPL MSFT BTC/USD.`);
+      return false;
+    }
+    setError("");
+    setCompared(symbols as string[]);
+    return true;
+  }
+
   /** Versteht beide Reihenfolgen: "AAPL GP" und "GP AAPL". */
   function run(text: string) {
     const words = text.trim().toUpperCase().split(/\s+/).filter(Boolean);
@@ -185,6 +208,24 @@ export default function Home() {
     setSelected(-1);
     const next = words.find(isCommand) ?? command;
     const others = words.filter((w) => !isCommand(w));
+    if (next === "COMP") {
+      if (others.length && !compareSymbols(others)) return;
+      setError("");
+      setSearch("");
+      setView("Compare");
+      return;
+    }
+    if (next === "PORT" || next === "IDEA" || next === "BT") {
+      if (others.length) {
+        setError(`${next} works without a symbol.`);
+        return;
+      }
+      setError("");
+      setSearch("");
+      if (next !== "PORT") setIdeaMode(next === "BT" ? "backtest" : "ranking");
+      setView(next === "PORT" ? "Portfolio" : "Ideas");
+      return;
+    }
     const target = others.length ? toSymbol(others[0]) : symbol;
     if (others.length > 1 || target === null) {
       setError("Enter one symbol and one command, for example AAPL GP or BTC/USD GP.");
@@ -351,6 +392,7 @@ export default function Home() {
                   <div className="body text">
                     {command === "DES" && (isCrypto(symbol) ? NO_FILINGS : <ProfilePanel key={company} symbol={symbol} sample={sample} />)}
                     {command === "FA" && (isCrypto(symbol) ? NO_FILINGS : <FundamentalsPanel key={company} symbol={symbol} sample={sample} />)}
+                    {command === "VAL" && (isCrypto(symbol) ? NO_FILINGS : <ValuationPanel key={symbol + company} symbol={symbol} />)}
                     {command === "CN" && <News symbol={symbol} count={40} />}
                   </div>
                 )}
@@ -385,6 +427,18 @@ export default function Home() {
 
         {view === "Watchlist" && watchPanel(true)}
 
+        {view === "Compare" && (
+          <ComparePanel key={compared.join()} symbols={compared} onCompare={(text) => compareSymbols(text.toUpperCase().split(/[\s,;]+/).filter(Boolean))} />
+        )}
+
+        {view === "Portfolio" && (
+          <PortfolioPanel positions={positions} onChange={setPositions} toSymbol={toSymbol} saved={saving.status === "saved"} />
+        )}
+
+        {view === "Ideas" && (
+          <IdeasPanel sector={sector} onSector={setSector} mode={ideaMode} onMode={setIdeaMode} onOpen={(s) => run(`${s} VAL`)} />
+        )}
+
         {view === "Markets" && (
           <section className="panel alone">
             <div className="title"><h2>Markets</h2></div>
@@ -411,7 +465,7 @@ export default function Home() {
             </label>
             <p className="hint">
               {demo ? "This page shows made-up sample data. Real data needs the backend, see apps/web/README.md." : "Data comes from your own backend."}{" "}
-              {saving.status === "saved" ? "Watchlist and settings are saved in Supabase." : "Changes are lost when you reload the page."}
+              {saving.status === "saved" ? "Watchlist, portfolio and settings are saved in Supabase." : "Changes are lost when you reload the page."}
             </p>
             {!demo && saving.message && <p className="error" role="alert">Not saved: {saving.message}</p>}
           </section>

@@ -26,6 +26,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 
 - Fehler kommen als `{"detail": ...}`. Bei Status 422 ist `detail` eine Liste, sonst ein Text.
 - Speichern: `data` ist `null`, solange nichts gespeichert ist. Fehlt der Zugang in `.env`, kommt 503.
+- Speichern: `positions` sind die Stückzahlen für PORT (höchstens 20), ohne Angabe leer. Kurse werden nie gespeichert.
 - Jedes Feld kann `null` sein. Dann einen Strich zeigen, keine 0.
 - Browser-Zugriff ist nur von `http://localhost:3000` und `http://127.0.0.1:3000` erlaubt.
 - DES: `market` enthält Kurs und Kennzahlen mit eigener Quelle und eigenem Zeitstempel. Ist Finnhub
@@ -44,7 +45,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
   der den Zeitraum verkürzt, etwa nach einem Börsengang. Nicht ladbare Werte stehen in `missing`.
 - COMP: `annualizedReturn` ist unter einem Jahr `null`. `volatility` ist aufs Jahr hochgerechnet,
   `excessReturn` ist der Abstand zum Index.
-- PORT: Es wird nichts gespeichert, das Frontend schickt die Positionen jedes Mal mit. Alles in USD.
+- PORT: Dieser Aufruf speichert nichts, das Frontend schickt die Positionen jedes Mal mit. Alles in USD.
   Lässt sich eine Position nicht laden, kommt ein Fehler, weil der Depotwert sonst falsch wäre.
 - PORT: `performance` und `values` zeigen, wie sich die heutigen Stückzahlen entwickelt hätten, wenn man
   sie die ganze Zeit gehalten hätte. Das ist nicht die echte Rendite, denn Kaufdaten kennen wir nicht.

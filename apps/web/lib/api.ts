@@ -15,27 +15,46 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path: string): Promise<Envelope<unknown>> {
+/** Berechnungen aus echten Meldungen und Kursen. Dafür gibt es bewusst keine Beispielwerte. */
+const NEEDS_BACKEND = /^\/api\/(valuation|compare|portfolio|ideas|backtest)\b/;
+
+type Problem = { loc?: (string | number)[]; msg?: string };
+
+/** Bei Status 422 ist `detail` eine Liste mit Feld und Grund. */
+function reason(detail: unknown, status: number): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length) {
+    return (detail as Problem[]).map(({ loc, msg }) => [loc?.slice(1).join(" "), msg].filter(Boolean).join(": ")).join(". ");
+  }
+  return `Request failed (HTTP ${status})`;
+}
+
+async function request(path: string, body?: unknown): Promise<Envelope<unknown>> {
   const base = apiBase();
   if (!base) {
+    if (NEEDS_BACKEND.test(path)) throw new ApiError(404, "This view is calculated from real filings and prices, so it needs the backend. There is no sample version.");
     const answer = demoGet(path);
     if (!answer) throw new ApiError(404, `No sample data. Available: ${DEMO_SYMBOLS.join(", ")}`);
     return answer;
   }
   let response: Response;
   try {
-    response = await fetch(base + path, { signal: AbortSignal.timeout(40_000) });
+    response = await fetch(base + path, {
+      signal: AbortSignal.timeout(40_000),
+      ...(body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") {
       throw new ApiError(504, "The backend did not answer in time.");
     }
     throw new ApiError(0, `Backend not reachable at ${base}. Is it running?`);
   }
-  const body = await response.json().catch(() => null);
-  if (response.ok && body) return body;
-  const detail = typeof body?.detail === "string" ? body.detail : `Request failed (HTTP ${response.status})`;
-  throw new ApiError(response.status, detail);
+  const answer = await response.json().catch(() => null);
+  if (response.ok && answer) return answer;
+  throw new ApiError(response.status, reason(answer?.detail, response.status));
 }
+
+export const post = <T,>(path: string, body: unknown) => request(path, body) as Promise<Envelope<T>>;
 
 const recent = new Map<string, { at: number; answer: Promise<Envelope<unknown>> }>();
 

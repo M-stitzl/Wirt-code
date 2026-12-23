@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { apiBase } from "@/app/company/api";
 import type { Zone } from "./format";
-import type { Range } from "./types";
+import type { Position, Range } from "./types";
 
-export type Preferences = { watchlist: string[]; zone: Zone; range: Range };
+export type Preferences = { watchlist: string[]; zone: Zone; range: Range; positions: Position[] };
 export type Saving = { status: "loading" | "saved" | "failed"; message?: string };
 
 const PATH = "/api/preferences";
@@ -36,8 +36,8 @@ export function usePreferences(connected: boolean, current: Preferences, apply: 
     call().then(
       (found) => {
         if (!active) return;
-        const { watchlist, zone, range } = found ?? latest.current.current;
-        stored.current = JSON.stringify({ watchlist, zone, range });
+        const { watchlist, zone, range, positions } = found ?? latest.current.current;
+        stored.current = JSON.stringify({ watchlist, zone, range, positions });
         if (found) latest.current.apply(found);
         setSaving({ status: "saved" });
       },
