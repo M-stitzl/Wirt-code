@@ -13,7 +13,7 @@ from providers.errors import MarketError
 from providers.finnhub import FinnhubClient
 from providers.sec import SecClient, SecError, SecNotFound
 from providers.yahoo import YahooClient
-from routers import company, market, valuation
+from routers import backtest, company, market, valuation
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -37,6 +37,7 @@ app.add_middleware(CORSMiddleware, allow_origins=market.WEB_ORIGINS, allow_metho
 app.include_router(company.router)
 app.include_router(market.router)
 app.include_router(valuation.router)
+app.include_router(backtest.router)
 
 
 @app.exception_handler(SecNotFound)
