@@ -15,7 +15,9 @@ from analytics.universe import SECTORS
 from analytics.valuation import value_company
 from contract import envelope
 from providers.errors import MarketError
+from providers.finnhub import FinnhubClient
 from providers.sec import SecClient, SecError, SecNotFound
+from providers.yahoo import YahooClient
 from routers.backtest import load_prices
 from routers.company import Sec
 from routers.market import Finnhub, Yahoo
@@ -73,10 +75,10 @@ def _found(names: list[str], results: list[Any]) -> dict[str, Any]:
     }
 
 
-@router.get("/ideas")
-async def ideas(
-    sec: Sec, finnhub: Finnhub, yahoo: Yahoo, sector: Literal["pharma", "defense", "ai"]
-) -> dict[str, Any]:
+async def build_ideas(
+    sec: SecClient, finnhub: FinnhubClient, yahoo: YahooClient, sector: str
+) -> tuple[dict[str, Any], datetime]:
+    """Rangliste und Stand der ältesten Quelle; auch das Papierdepot nutzt sie."""
     chosen = SECTORS[sector]
     frames, missing, moments = await load_prices(yahoo, chosen)
     names = [s for s in chosen.symbols if s in frames]
@@ -123,8 +125,17 @@ async def ideas(
         "approved": False,
         "momentumBacktestApproved": test["approved"] if test else None,
         "weights": WEIGHTS,
+        "pricesUntil": table.index[-1].isoformat(),
         "ideas": rows,
         "missing": missing,
         "limitations": LIMITATIONS,
     }
-    return envelope(data, "sec, finnhub, yfinance", min(moments), delayed=True)
+    return data, min(moments)
+
+
+@router.get("/ideas")
+async def ideas(
+    sec: Sec, finnhub: Finnhub, yahoo: Yahoo, sector: Literal["pharma", "defense", "ai"]
+) -> dict[str, Any]:
+    data, as_of = await build_ideas(sec, finnhub, yahoo, sector)
+    return envelope(data, "sec, finnhub, yfinance", as_of, delayed=True)

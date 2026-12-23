@@ -17,6 +17,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 | PORT | `GET /api/portfolio` | `positions` 1-20 als `AAPL:10,BTC/USD:0.5` (Stückzahl mit Punkt) · `range` wie GP |
 | VAL | `GET /api/valuation/{symbol}` | `growth` · `fcfMargin` · `discountRate` · `terminalGrowth` · `netDebt` · `peers` bis 8, mit Komma |
 | IDEA | `GET /api/ideas?sector=pharma` | `sector`: pharma, defense, ai |
+| Papierdepot | `GET /api/paper?sector=pharma` | `sector`: pharma, defense, ai |
 | Backtest | `GET /api/backtest/momentum?sector=pharma` | `sector`: pharma, defense, ai · `lookback` 1-12 Monate (6) · `top` 2-8 (5) · `hold` 1-6 Monate (2) · `costBps` (10) |
 | VAL Pharma | `POST /api/valuation/{symbol}/rnpv` | JSON, siehe `request` in `rnpv.MRNA.json` |
 | FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
@@ -73,6 +74,14 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 - IDEA: `catalyst.confirmed` ist `false`, wenn Yahoo den Termin nur schätzt. `refutedBy` nennt messbare Punkte,
   an denen ein Argument wegfällt; leer, wenn es keins gibt.
 - IDEA: Der erste Abruf je Sektor dauert einige Sekunden, bitte Ladeanzeige zeigen.
+- Papierdepot: Das Backend hält von selbst je Woche und Sektor eine Rangliste fest, sobald das Terminal eine
+  Minute läuft. `top` ist die Rendite der besten fünf nach Kosten, `wholeList` die aller Aktien mit Rang,
+  `benchmark` die des ETF.
+- Papierdepot: `status` ist `waiting` (noch kein Kauf, alle Renditen `null`), `running` oder `finished` (nach
+  40 Handelstagen). `summary` zählt nur `finished`; solange `enough` `false` ist, bitte „noch zu wenig Daten“
+  zeigen. `rankCorrelation` geht von -1 bis 1: über 0 liefen höher benotete Aktien besser.
+- Papierdepot: Ohne Supabase-Zugang kommt Status 503 mit einer Erklärung in `detail`.
+- IDEA: `pricesUntil` ist der letzte Handelstag, der in die Rangliste einging.
 - Backtest: Jeden Monat werden die `top` Aktien mit der höchsten Rendite der letzten `lookback` Monate
   gekauft und `hold` Monate gehalten. Signal zum Monatsende, Kauf am nächsten Handelstag, Kosten je
   gehandeltem Dollar `costBps` (10 = 0,1 %). Bis zu 10 Jahre Historie.

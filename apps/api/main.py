@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
@@ -14,7 +15,8 @@ from providers.finnhub import FinnhubClient
 from providers.sec import SecClient, SecError, SecNotFound
 from providers.supabase import SupabaseClient
 from providers.yahoo import YahooClient
-from routers import backtest, company, ideas, market, preferences, valuation
+from recorder import Recorder
+from routers import backtest, company, ideas, market, paper, preferences, valuation
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -27,7 +29,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.supabase = SupabaseClient()
     app.state.hub = Hub(app.state.finnhub)
     app.state.hub.start()
+
+    async def rank(sector: str) -> dict[str, Any]:
+        state = app.state
+        data, _ = await ideas.build_ideas(state.sec, state.finnhub, state.yahoo, sector)
+        return data
+
+    recorder = Recorder(app.state.supabase, rank)
+    recorder.start()
     yield
+    await recorder.stop()
     await app.state.hub.stop()
     await app.state.supabase.close()
     await app.state.finnhub.close()
@@ -47,6 +58,7 @@ app.include_router(valuation.router)
 app.include_router(preferences.router)
 app.include_router(backtest.router)
 app.include_router(ideas.router)
+app.include_router(paper.router)
 
 
 @app.exception_handler(SecNotFound)

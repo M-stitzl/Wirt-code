@@ -4,6 +4,8 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { change, compact, currencyOf, day, money, number, stamp, tone, ZoneContext } from "@/lib/format";
 import type { Bar, Range } from "@/lib/types";
+import { Icon } from "./icon";
+import { useZoom } from "./zoom";
 
 export function Sparkline({ bars }: { bars: Bar[] }) {
   const step = Math.max(1, Math.floor(bars.length / 36));
@@ -22,9 +24,10 @@ export function Sparkline({ bars }: { bars: Bar[] }) {
 const RIGHT = 80; // Platz für die Preisachse
 const TIP = { w: 216, h: 191, small: 102, gap: 18 }; // Größe der Anzeige am Zeiger, siehe .tip
 const axisPrice = (v: number) => number(v, v > 9999 ? 0 : v < 10 ? 4 : 2);
+const DAY = 86_400_000;
 const hasTime = (bar: Bar) => bar.time.includes("T");
 
-export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol: string; range: Range }) {
+export function PriceChart({ bars: all, symbol, range }: { bars: Bar[]; symbol: string; range: Range }) {
   const zone = useContext(ZoneContext);
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -38,26 +41,25 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
     return () => observer.disconnect();
   }, []);
 
-  const n = data.length;
   const live = range === "live";
   const width = Math.max(1, size.w - RIGHT);
+  const { bars: data, zoomed, drag, zoom, reset, canZoomIn, onPointerDown, onPointerMove, onPointerEnd } = useZoom(all, ref, width);
+  const n = data.length;
   const step = width / n;
   // Live kommen Kurse unregelmäßig, dort zählt die echte Zeit. Sonst rücken Handelszeiten lückenlos zusammen.
   const start = live ? Date.parse(data[0].time) : 0;
   const duration = live ? Math.max(1, Date.parse(data[n - 1].time) - start) : 1;
   const xs = data.map((b, i) => (live ? ((Date.parse(b.time) - start) / duration) * (width - 8) : (i + 0.5) * step));
 
-  let hover: number | null = null;
-  if (pointer && pointer.x <= width) {
-    hover = 0;
-    for (let i = 1; i < n; i++) if (Math.abs(xs[i] - pointer.x) < Math.abs(xs[hover] - pointer.x)) hover = i;
-  }
+  const nearest = (x: number) => xs.reduce((best, at, i) => (Math.abs(at - x) < Math.abs(xs[best] - x) ? i : best), 0);
+  const hover = pointer && (drag || pointer.x <= width) ? nearest(pointer.x) : null;
   const bar = hover === null ? null : data[hover];
 
+  const visible = Date.parse(data[n - 1].time) - Date.parse(data[0].time);
   const tickLabel = (bar: Bar) => {
     const date = new Date(bar.time);
-    if (live || range === "1d") return date.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
-    const rest = range === "1y" || range === "5y" ? { year: "numeric" as const } : { day: "numeric" as const };
+    if (hasTime(bar) && visible < 1.5 * DAY) return date.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
+    const rest = visible > 200 * DAY ? { year: "numeric" as const } : { day: "numeric" as const };
     return date.toLocaleDateString("en-US", { timeZone: hasTime(bar) ? zone : "UTC", month: "short", ...rest });
   };
 
@@ -70,6 +72,12 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
   low -= pad;
   high += pad;
   const y = (v: number) => 6 + ((high - v) / (high - low)) * (plot - 6);
+
+  // Prozent gilt für das, was man sieht: ganzer Chart, Ausschnitt oder der gerade gezogene Bereich.
+  // Im Live-Chart fallen beim Ziehen alte Kurse weg, deshalb nie über den letzten hinaus zeigen.
+  const marked = drag ? [drag.from, drag.to].map((i) => Math.min(i, n - 1)).sort((a, b) => a - b) : [0, hover ?? n - 1];
+  const since = (data[marked[1]].close / data[marked[0]].open - 1) * 100;
+  const sinceLabel = drag ? "in this selection" : zoomed ? "since zoom start" : "since chart start";
 
   const small = live || size.w < 500; // nur Zeit, Preis und Veränderung
 
@@ -115,10 +123,7 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
     const ticks = Array.from({ length: 12 }, (_, i) => (Math.ceil(low / tick) + i) * tick).filter((v) => v < high);
     const digits = tick >= 1 ? (tick % 1 ? 1 : 0) : Math.min(5, Math.ceil(-Math.log10(tick)) + 1);
     const labels = Math.min(n, size.w < 600 ? 3 : 6);
-    const columns = Array.from({ length: labels }, (_, j) => {
-      const target = ((j + 0.5) * width) / labels;
-      return xs.reduce((best, x, i) => (Math.abs(x - target) < Math.abs(xs[best] - target) ? i : best), 0);
-    });
+    const columns = Array.from({ length: labels }, (_, j) => nearest(((j + 0.5) * width) / labels));
     const maxVolume = Math.max(1, ...data.map((b) => b.volume ?? 0));
     const candles = !live && step >= 2.4; // sonst zu eng: Linie zeichnen
     const last = data[n - 1].close;
@@ -134,10 +139,10 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
             {Math.abs(y(v) - y(last)) > 20 && <text x={width + 13} y={y(v) + 5}>{number(v, digits)}</text>}
           </g>
         ))}
-        {[...new Set(columns)].map((i) => (
+        {[...new Set(columns)].map((i, j, list) => (
           <g key={i}>
             <path d={`M${xs[i]} 0V${bottom}`} stroke="var(--line)" />
-            <text x={Math.max(24, xs[i])} y={size.h - 6} textAnchor="middle">{tickLabel(data[i])}</text>
+            {(j === 0 || tickLabel(data[i]) !== tickLabel(data[list[j - 1]])) && <text x={Math.max(24, xs[i])} y={size.h - 6} textAnchor="middle">{tickLabel(data[i])}</text>}
           </g>
         ))}
         {!live && data.map((b, i) => {
@@ -163,7 +168,11 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
         <text className="last" x={width + 13} y={y(last) + 5}>{axisPrice(last)}</text>
         {bar && hover !== null && (
           <g className="cross">
-            <rect x={xs[hover]} y="0" width={Math.max(0, width - xs[hover])} height={bottom} fill="var(--panel)" opacity="0.45" />
+            {drag ? (
+              <rect className="picked" x={xs[marked[0]]} y="0" width={xs[marked[1]] - xs[marked[0]]} height={bottom} />
+            ) : (
+              <rect x={xs[hover]} y="0" width={Math.max(0, width - xs[hover])} height={bottom} fill="var(--panel)" opacity="0.45" />
+            )}
             <path d={`M${xs[hover]} 0V${bottom}M0 ${y(bar.close)}H${width}`} />
             <circle cx={xs[hover]} cy={y(bar.close)} r="10" fill="var(--amber)" opacity="0.22" />
             <circle cx={xs[hover]} cy={y(bar.close)} r="4.5" fill="var(--amber)" stroke="var(--panel)" strokeWidth="2" />
@@ -177,13 +186,17 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
     );
   }
 
-  function onMove(event: PointerEvent<SVGSVGElement>) {
+  /** Merkt sich die Stelle und gibt die Kerze darunter zurück. */
+  function track(event: PointerEvent<SVGSVGElement>) {
     const box = event.currentTarget.getBoundingClientRect();
-    setPointer({ x: event.clientX - box.left, y: event.clientY - box.top });
+    const x = event.clientX - box.left;
+    setPointer({ x, y: event.clientY - box.top });
+    return x <= width || drag ? nearest(x) : null;
   }
 
   const currency = currencyOf(symbol);
-  const since = bar && (bar.close / data[0].open - 1) * 100;
+  const total = (data[n - 1].close / data[0].open - 1) * 100;
+  const label = (b: Bar) => (hasTime(b) ? stamp(b.time, zone) : day(b.time));
   const averages = data.some((b) => b.sma50 != null || b.sma200 != null);
   return (
     <>
@@ -197,15 +210,43 @@ export function PriceChart({ bars: data, symbol, range }: { bars: Bar[]; symbol:
           <span className="mute">{live ? "Last 15 minutes, updates with every new price" : { "1d": "5-minute candles", "5d": "15-minute candles" }[range as string] ?? "Hourly candles"}</span>
         )}
       </div>
+      <div className="zoombar">
+        {zoomed ? (
+          <p className="n">
+            <time>{label(data[0])} to {label(data[n - 1])}</time>
+            <b className={tone(total)}>{change(total)}</b>
+            <span>High {axisPrice(Math.max(...data.map((b) => b.high)))}</span>
+            <span>Low {axisPrice(Math.min(...data.map((b) => b.low)))}</span>
+          </p>
+        ) : (
+          <p>Drag across the chart to zoom in, or pinch with two fingers.</p>
+        )}
+        <div role="group" aria-label="Zoom">
+          <button type="button" aria-label="Zoom out" disabled={!zoomed} onClick={() => zoom(2)}><Icon name="minus" /></button>
+          <button type="button" aria-label="Zoom in" disabled={!canZoomIn} onClick={() => zoom(0.5)}><Icon name="plus" /></button>
+          <button type="button" disabled={!zoomed} onClick={reset}>Reset</button>
+        </div>
+      </div>
       <div className="chartbox">
-        <svg ref={ref} className="chart" role="img" aria-label={`${symbol} price chart`} onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setPointer(null)}>
+        <svg
+          ref={ref}
+          className="chart"
+          role="img"
+          aria-label={`${symbol} price chart`}
+          onPointerDown={(e) => onPointerDown(e, track(e))}
+          onPointerMove={(e) => onPointerMove(e, track(e))}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onPointerLeave={(e) => { setPointer(null); onPointerEnd(e); }}
+          onDoubleClick={reset}
+        >
           {drawing()}
         </svg>
         {bar && hover !== null && (
           <div className="tip" style={{ transform: tipPosition(hover) }}>
             <time>{live ? new Date(bar.time).toLocaleTimeString("en-GB", { timeZone: zone }) : hasTime(bar) ? stamp(bar.time, zone) : day(bar.time)}</time>
             <strong>{money(bar.close, currency)}</strong>
-            <p><b className={tone(since)}>{change(since)}</b> since chart start</p>
+            <p><b className={tone(since)}>{change(since)}</b> {sinceLabel}</p>
             {!small && (
               <dl>
                 <div><dt>Open</dt><dd>{axisPrice(bar.open)}</dd></div>

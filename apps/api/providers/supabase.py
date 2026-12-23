@@ -1,4 +1,4 @@
-"""Speicher für Watchlist und Einstellungen in Supabase, Tabelle `preferences`."""
+"""Speicher in Supabase: Einstellungen (`preferences`) und Papierdepot (`idea_snapshots`)."""
 
 import os
 import re
@@ -33,14 +33,19 @@ class SupabaseClient:
 
     async def load(self) -> tuple[dict[str, Any], datetime] | None:
         """Gespeicherte Daten dieses Profils, `None` beim ersten Start."""
+        self._check_profile()
         rows = await self._request(
-            "GET", params={"profile": f"eq.{self.profile}", "select": "data,updated_at"}
+            "GET",
+            "preferences",
+            params={"profile": f"eq.{self.profile}", "select": "data,updated_at"},
         )
         return self._row(rows[0]) if rows else None
 
     async def save(self, data: dict[str, Any]) -> tuple[dict[str, Any], datetime]:
+        self._check_profile()
         rows = await self._request(
             "POST",
+            "preferences",
             params={"select": "data,updated_at"},
             headers={"Prefer": "resolution=merge-duplicates,return=representation"},
             json={
@@ -53,6 +58,25 @@ class SupabaseClient:
             raise MarketError(502, "Supabase hat das Speichern nicht bestätigt")
         return self._row(rows[0])
 
+    async def snapshots(self) -> list[dict[str, Any]]:
+        """Alle festgehaltenen Ranglisten, neueste zuerst. Gelten für alle Profile."""
+        return await self._request(
+            "GET",
+            "idea_snapshots",
+            params={"select": "week,sector,day,data,created_at", "order": "week.desc,sector"},
+        )
+
+    async def add_snapshot(self, row: dict[str, Any]) -> bool:
+        """`False`, wenn es für Woche und Sektor schon einen Eintrag gibt; der bleibt bestehen."""
+        added = await self._request(
+            "POST",
+            "idea_snapshots",
+            params={"select": "week"},
+            headers={"Prefer": "resolution=ignore-duplicates,return=representation"},
+            json=row,
+        )
+        return bool(added)
+
     @staticmethod
     def _row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime]:
         return row["data"], datetime.fromisoformat(row["updated_at"])
@@ -61,24 +85,27 @@ class SupabaseClient:
         names = {
             "SUPABASE_URL": self.url,
             "SUPABASE_SECRET_KEY": self.key,
-            "TERMINAL_PROFILE": self.profile,
         }
         missing = [name for name, value in names.items() if not value]
         if missing:
             raise MarketError(503, f"In .env fehlt: {', '.join(missing)}")
         if not SAFE_URL.match(self.url):
             raise MarketError(503, "SUPABASE_URL muss wie https://<projekt>.supabase.co aussehen")
+
+    def _check_profile(self) -> None:
+        if not self.profile:
+            raise MarketError(503, "In .env fehlt: TERMINAL_PROFILE")
         if not PROFILE.match(self.profile):
             raise MarketError(503, "TERMINAL_PROFILE: nur a-z, 0-9, _ und -, höchstens 30 Zeichen")
 
     async def _request(
-        self, method: str, headers: dict[str, str] | None = None, **options: Any
+        self, method: str, table: str, headers: dict[str, str] | None = None, **options: Any
     ) -> list[dict[str, Any]]:
         self._check_settings()
         try:
             response = await self._http.request(
                 method,
-                f"{self.url}/rest/v1/preferences",
+                f"{self.url}/rest/v1/{table}",
                 headers={"apikey": self.key} | (headers or {}),
                 **options,
             )
@@ -87,7 +114,7 @@ class SupabaseClient:
         if response.status_code in (401, 403):
             raise MarketError(502, "Supabase lehnt den Zugriff ab. Stimmt SUPABASE_SECRET_KEY?")
         if response.status_code == 404:
-            raise MarketError(502, "Die Tabelle preferences fehlt, siehe supabase/migrations")
+            raise MarketError(502, f"Die Tabelle {table} fehlt, siehe supabase/migrations")
         if not response.is_success:
             raise MarketError(502, f"Supabase antwortet mit Status {response.status_code}")
         try:
