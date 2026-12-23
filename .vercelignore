@@ -1,3 +1,0 @@
-# Das Backend läuft nur lokal: Es braucht API-Keys und Kurse, die nicht öffentlich sein dürfen.
-/apps/api
-/contracts
