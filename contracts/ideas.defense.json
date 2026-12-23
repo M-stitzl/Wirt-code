@@ -1,0 +1,243 @@
+{
+  "data": {
+    "sector": "defense",
+    "sectorName": "Rüstung und Luftfahrt",
+    "benchmarkSymbol": "ITA",
+    "currency": "USD",
+    "approved": false,
+    "momentumBacktestApproved": false,
+    "weights": {
+      "valuation": 0.25,
+      "momentum": 0.25,
+      "earnings": 0.2,
+      "catalyst": 0.2,
+      "risk": 0.1
+    },
+    "ideas": [
+      {
+        "rank": 1,
+        "symbol": "GD",
+        "name": "GENERAL DYNAMICS CORPORATION",
+        "price": 70.33,
+        "facts": {
+          "momentum": 0.3305,
+          "volatility": 0.1926,
+          "momentumTurnsAt": 50.4585,
+          "surprise": 0.04,
+          "revision": 0.0457,
+          "dollarVolume": 351659146.8061,
+          "netDebtToMarketCap": 0.0775
+        },
+        "catalyst": null,
+        "scenarios": {
+          "bad": {
+            "value": 111.81,
+            "return": 0.5897,
+            "probability": null
+          },
+          "base": {
+            "value": 212.56,
+            "return": 2.0222,
+            "probability": null
+          },
+          "good": {
+            "value": 219.81,
+            "return": 2.1253,
+            "probability": null
+          },
+          "expectedReturn": null,
+          "breakEvenProbability": null,
+          "methods": [
+            "pe",
+            "evRevenue",
+            "evEbitda"
+          ]
+        },
+        "valuationUnavailable": null,
+        "scores": {
+          "valuation": 92.9,
+          "momentum": 78.6,
+          "earnings": 75.0,
+          "catalyst": 0.0,
+          "risk": 48.8
+        },
+        "coverage": 1.0,
+        "score": 62.7,
+        "reasons": [
+          "Der Basiswert liegt +202 % zum Kurs.",
+          "+33 % gegenüber dem ETF in sechs Monaten.",
+          "Analysten sind besser gestimmt als vor drei Monaten."
+        ],
+        "counterarguments": [
+          "Der Abstand zum Kurs ist so groß, dass eher die Annahmen nicht passen. Bitte in VAL prüfen.",
+          "Starke Ausschläge: 19 % Schwankung pro Jahr.",
+          "Kein bekannter Termin in den nächsten acht Wochen."
+        ],
+        "refutedBy": [
+          {
+            "type": "price",
+            "value": 50.46,
+            "text": "Unter 50.46 $ ist der Vorsprung vor dem ETF weg (Stand heute)."
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "symbol": "RTX",
+        "name": "RTX CORPORATION",
+        "price": 86.51,
+        "facts": {
+          "momentum": 0.2313,
+          "volatility": 0.1822,
+          "momentumTurnsAt": 67.8129,
+          "surprise": 0.0,
+          "revision": -0.0184,
+          "dollarVolume": 432542176.2205,
+          "netDebtToMarketCap": 0.6057
+        },
+        "catalyst": {
+          "type": "earnings",
+          "date": "2027-01-16",
+          "confirmed": false,
+          "source": "yfinance"
+        },
+        "scenarios": {
+          "bad": {
+            "value": 196.47,
+            "return": 1.2711,
+            "probability": null
+          },
+          "base": {
+            "value": 332.16,
+            "return": 2.8396,
+            "probability": null
+          },
+          "good": {
+            "value": 429.62,
+            "return": 3.9662,
+            "probability": null
+          },
+          "expectedReturn": null,
+          "breakEvenProbability": null,
+          "methods": [
+            "dcf",
+            "pe",
+            "evRevenue",
+            "evEbitda"
+          ]
+        },
+        "valuationUnavailable": null,
+        "scores": {
+          "valuation": 100.0,
+          "momentum": 57.1,
+          "earnings": 32.1,
+          "catalyst": 50.0,
+          "risk": 50.4
+        },
+        "coverage": 1.0,
+        "score": 60.8,
+        "reasons": [
+          "Der Basiswert liegt +284 % zum Kurs.",
+          "Ruhiger als die meisten der Liste: 18 % Schwankung pro Jahr."
+        ],
+        "counterarguments": [
+          "Der Abstand zum Kurs ist so groß, dass eher die Annahmen nicht passen. Bitte in VAL prüfen.",
+          "Gewinn im Schnitt +0 % zur Erwartung der Analysten.",
+          "Hohe Schulden: netto 61 % des Börsenwerts.",
+          "Der Termin am 2027-01-16 ist nur geschätzt."
+        ],
+        "refutedBy": [
+          {
+            "type": "price",
+            "value": 67.81,
+            "text": "Unter 67.81 $ ist der Vorsprung vor dem ETF weg (Stand heute)."
+          },
+          {
+            "type": "revenueGrowth",
+            "value": -0.0949,
+            "text": "Wächst der Umsatz weniger als −9 % pro Jahr, ist die Aktie nach dem DCF nicht mehr günstig."
+          }
+        ]
+      },
+      {
+        "rank": 3,
+        "symbol": "TXT",
+        "name": "TEXTRON INC",
+        "price": 115.39,
+        "facts": {
+          "momentum": 0.4898,
+          "volatility": 0.1824,
+          "momentumTurnsAt": 72.8565,
+          "surprise": 0.04,
+          "revision": 0.0167,
+          "dollarVolume": 230773909.0669,
+          "netDebtToMarketCap": null
+        },
+        "catalyst": {
+          "type": "earnings",
+          "date": "2027-01-18",
+          "confirmed": false,
+          "source": "yfinance"
+        },
+        "scenarios": {
+          "bad": {
+            "value": 41.86,
+            "return": -0.6372,
+            "probability": null
+          },
+          "base": {
+            "value": 54.17,
+            "return": -0.5305,
+            "probability": null
+          },
+          "good": {
+            "value": 56.01,
+            "return": -0.5146,
+            "probability": null
+          },
+          "expectedReturn": null,
+          "breakEvenProbability": null,
+          "methods": [
+            "pe"
+          ]
+        },
+        "valuationUnavailable": null,
+        "scores": {
+          "valuation": 35.7,
+          "momentum": 100.0,
+          "earnings": 51.8,
+          "catalyst": 50.0,
+          "risk": 46.4
+        },
+        "coverage": 1.0,
+        "score": 58.9,
+        "reasons": [
+          "+49 % gegenüber dem ETF in sechs Monaten.",
+          "Ruhiger als die meisten der Liste: 18 % Schwankung pro Jahr."
+        ],
+        "counterarguments": [
+          "Der Basiswert liegt −53 % zum Kurs, selbst im guten Fall liegt er darunter.",
+          "Der Termin am 2027-01-18 ist nur geschätzt."
+        ],
+        "refutedBy": [
+          {
+            "type": "price",
+            "value": 72.86,
+            "text": "Unter 72.86 $ ist der Vorsprung vor dem ETF weg (Stand heute)."
+          }
+        ]
+      }
+    ],
+    "missing": [],
+    "limitations": [
+      "Die Rangliste ist nicht belegt und keine Kaufempfehlung. Sie zeigt, wo sich Recherche lohnt.",
+      "Die Gewichte sind Startannahmen. Nur Momentum ist getestet, die Gesamtnote nicht.",
+      "Der Rang vergleicht nur Aktien derselben Liste. Auch Platz 1 kann zu teuer sein.",
+      "Die Bewertung gilt langfristig und sagt wenig über die nächsten acht Wochen.",
+      "FDA-Termine, Studien und Rüstungsaufträge sind noch nicht enthalten, nur Quartalszahlen."
+    ]
+  },
+  "source": "sec, finnhub, yfinance",
+  "asOf": "2024-12-24T05:00:00Z",
+  "delayed": true
+}

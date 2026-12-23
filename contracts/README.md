@@ -15,6 +15,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 | COMP | `GET /api/compare` | `symbols` 1-6, mit Komma getrennt · `range` wie GP · `benchmark` true, false |
 | PORT | `GET /api/portfolio` | `positions` 1-20 als `AAPL:10,BTC/USD:0.5` (Stückzahl mit Punkt) · `range` wie GP |
 | VAL | `GET /api/valuation/{symbol}` | `growth` · `fcfMargin` · `discountRate` · `terminalGrowth` · `netDebt` · `peers` bis 8, mit Komma |
+| IDEA | `GET /api/ideas?sector=pharma` | `sector`: pharma, defense, ai |
 | Backtest | `GET /api/backtest/momentum?sector=pharma` | `sector`: pharma, defense, ai · `lookback` 1-12 Monate (6) · `top` 2-8 (5) · `hold` 1-6 Monate (2) · `costBps` (10) |
 | VAL Pharma | `POST /api/valuation/{symbol}/rnpv` | JSON, siehe `request` in `rnpv.MRNA.json` |
 | FA | `GET /api/fundamentals/{symbol}` | `period` annual, quarterly · `years` 1-15 · `quarters` 1-40 · `asOf` |
@@ -55,6 +56,17 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 - VAL: `notes` bitte immer anzeigen. `netDebt` enthält kein Leasing; `debtAsOf` nennt den
   Stand der Schulden. Fehlen sie in den Meldungen, lässt sich `netDebt` als Parameter angeben. Wertpapiere stehen getrennt unter
   `securities` und zählen nur im DCF, weil Finnhub sie auch bei den Vergleichsfirmen weglässt.
+- IDEA: `score` (0-100) ist die Gesamtnote aus fünf Bausteinen (`scores`), gewichtet nach `weights`. Jeder
+  Baustein ist ein Rang innerhalb der Liste, keine Prognose. Fehlt einer (`null`), zählen die übrigen
+  anteilig; unter 60 % `coverage` bleiben `score` und `rank` `null`.
+- IDEA: `approved` ist bis auf Weiteres immer `false`. Bitte sichtbar als „nicht belegt“ zeigen, zusammen mit
+  `limitations`. `counterarguments` immer neben `reasons` stellen.
+- IDEA: `probability` und `expectedReturn` bleiben `null`, bis die Rangliste sich bewährt hat (Projektplan).
+  `breakEvenProbability` sagt, wie wahrscheinlich der gute gegenüber dem schlechten Fall sein müsste, damit
+  sich die Aktie rechnerisch lohnt; `null`, wenn der Kurs nicht zwischen beiden Fällen liegt.
+- IDEA: `catalyst.confirmed` ist `false`, wenn Yahoo den Termin nur schätzt. `refutedBy` nennt messbare Punkte,
+  an denen ein Argument wegfällt; leer, wenn es keins gibt.
+- IDEA: Der erste Abruf je Sektor dauert einige Sekunden, bitte Ladeanzeige zeigen.
 - Backtest: Jeden Monat werden die `top` Aktien mit der höchsten Rendite der letzten `lookback` Monate
   gekauft und `hold` Monate gehalten. Signal zum Monatsende, Kauf am nächsten Handelstag, Kosten je
   gehandeltem Dollar `costBps` (10 = 0,1 %). Bis zu 10 Jahre Historie.
