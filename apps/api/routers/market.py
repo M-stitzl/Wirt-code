@@ -2,7 +2,7 @@
 
 import asyncio
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 import pandas as pd
@@ -17,14 +17,14 @@ from fastapi import (
     WebSocketDisconnect,
 )
 
-from analytics.bars import bars_as_of, build_bars
+from analytics.bars import bars_as_of, build_bars, build_intraday
 from analytics.compare import compare
 from analytics.indices import INDICES, index_row
 from analytics.portfolio import evaluate
 from contract import envelope, stamp
 from providers.errors import MarketError
 from providers.finnhub import FinnhubClient
-from providers.yahoo import YahooClient
+from providers.yahoo import INTRADAY, YahooClient
 
 router = APIRouter()
 
@@ -98,6 +98,21 @@ async def bars(
         raise MarketError(404, "Keine Kurse in diesem Zeitraum")
     as_of = bars_as_of(rows[-1]["time"], interval == "1wk", frame.index.tz, moment)
     return envelope(rows, "yfinance", as_of, delayed=True)
+
+
+@router.get("/api/intraday/{symbol:path}")
+async def intraday(
+    symbol: StockOrPair,
+    yahoo: Yahoo,
+    span: Annotated[Literal["1h", "1d", "5d", "1mo"], Query(alias="range")] = "1d",
+) -> dict[str, Any]:
+    frame, moment = await yahoo.intraday(symbol.upper(), span)
+    rows = build_intraday(frame, span, "/" in symbol)
+    if not rows:
+        raise MarketError(404, "Keine Kurse in diesem Zeitraum")
+    # Nie später als das Ende der letzten Kerze.
+    end = datetime.fromisoformat(rows[-1]["time"]) + timedelta(minutes=INTRADAY[span][0])
+    return envelope(rows, "yfinance", min(moment, end), delayed=True)
 
 
 Loaded = dict[str, tuple[pd.DataFrame, datetime, date]]

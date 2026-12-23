@@ -6,6 +6,8 @@ from typing import Any
 
 import pandas as pd
 
+from contract import stamp
+
 SMA_WINDOWS = (20, 50, 200)
 
 
@@ -27,6 +29,30 @@ def build_bars(frame: pd.DataFrame, first: date) -> list[dict[str, Any]]:
         }
         for moment, row in frame.iterrows()
         if moment.date() >= first
+    ]
+
+
+def build_intraday(frame: pd.DataFrame, span: str, nonstop: bool) -> list[dict[str, Any]]:
+    """Kerzen innerhalb des Tages mit Uhrzeit in UTC. `nonstop`: Krypto, ohne Börsenschluss."""
+    frame = frame.dropna(subset=["Open", "High", "Low", "Close"])
+    if frame.empty:
+        return []
+    last = frame.index[-1]
+    if span == "1h":
+        frame = frame[frame.index > last - timedelta(hours=1)]
+    elif nonstop and span != "1mo":
+        frame = frame[frame.index > last - timedelta(days=1 if span == "1d" else 7)]
+    elif span != "1mo":
+        # Handelstage statt Kalendertage: am Sonntag zeigt "1d" den Freitag.
+        days = sorted(set(frame.index.date))[-1 if span == "1d" else -5 :]
+        frame = frame[frame.index.date >= days[0]]
+    return [
+        {
+            "time": stamp(moment),
+            **{name.lower(): _number(row[name]) for name in ("Open", "High", "Low", "Close")},
+            "volume": _number(row["Volume"], 0),
+        }
+        for moment, row in frame.iterrows()
     ]
 
 

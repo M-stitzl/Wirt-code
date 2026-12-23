@@ -19,7 +19,7 @@ class Preferences(BaseModel):
 
     watchlist: Annotated[list[Pair], Field(max_length=100)]
     zone: Literal["UTC", "Europe/Berlin", "America/New_York"]
-    range: Literal["1mo", "3mo", "6mo", "1y", "5y"]
+    range: Literal["live", "1d", "5d", "1mo", "3mo", "6mo", "1y", "5y"]
 
 
 def get_store(request: Request) -> SupabaseClient:

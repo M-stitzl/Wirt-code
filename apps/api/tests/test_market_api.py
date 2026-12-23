@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from analytics.bars import bars_as_of, build_bars
+from analytics.bars import bars_as_of, build_bars, build_intraday
 from live import Hub
 from main import app
 from providers.finnhub import FinnhubClient
@@ -108,6 +108,40 @@ def test_sma_uses_warmup():
     assert len(rows) == 5
     assert rows[-1]["sma20"] == sum(range(11, 31)) / 20
     assert rows[-1]["sma200"] is None
+
+
+def minutes(start, count, step=5):
+    index = pd.date_range(start, periods=count, freq=f"{step}min", tz="America/New_York")
+    columns = ["Open", "High", "Low", "Close", "Volume"]
+    return pd.DataFrame({c: range(1, count + 1) for c in columns}, index=index, dtype=float)
+
+
+def test_intraday_shows_trading_days_in_utc():
+    friday, monday = minutes("2026-12-18 09:30", 78), minutes("2026-12-21 09:30", 78)
+    frame = pd.concat([friday, monday])
+    rows = build_intraday(frame, "1d", False)
+    assert (len(rows), rows[0]["time"]) == (78, "2026-12-21T14:30:00Z")
+    assert len(build_intraday(frame, "5d", False)) == 156
+    assert len(build_intraday(frame, "1h", False)) == 12
+    # Krypto kennt keinen Börsenschluss: die letzten 24 Stunden, auch über Mitternacht.
+    assert len(build_intraday(minutes("2026-12-20 12:00", 400), "1d", True)) == 288
+
+
+def test_intraday_endpoint(client):
+    calls = []
+
+    def load(_symbol, interval, _start):
+        calls.append(interval)
+        return minutes("2026-12-21 09:30", 78), datetime(2026, 12, 22, tzinfo=UTC)
+
+    yahoo = YahooClient(load)
+    app.dependency_overrides[get_yahoo] = lambda: yahoo
+    body = client.get("/api/intraday/AAPL?range=1d").json()
+    assert set(body) == {"data", "source", "asOf", "delayed"}
+    assert body["asOf"] == "2026-12-21T21:00:00Z"
+    assert client.get("/api/intraday/btc/usd?range=1mo").status_code == 200
+    assert client.get("/api/intraday/AAPL?range=1y").status_code == 422
+    assert calls == ["5m", "60m"]
 
 
 def test_bars_as_of_is_the_last_trade_not_midnight():

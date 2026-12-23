@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { apiBase } from "@/app/company/api";
-import { DEMO_SYMBOLS, demoGet } from "./demo";
-import type { Envelope, Quote } from "./types";
+import { DEMO_SYMBOLS, demoGet, demoQuote } from "./demo";
+import type { Envelope, Quote, Tick } from "./types";
 
 const FRESH_MS = 50_000;
 const RETRY_MS = 5_000;
@@ -84,15 +84,30 @@ export function useApi<T>(path: string | null, refreshMs = 0): Loaded<T> {
   return state.path === path ? state : {};
 }
 
-export type Feed = { status: "demo" | "connecting" | "open" | "offline"; quotes: Record<string, Quote>; errors: Record<string, string> };
+export type Feed = { status: "demo" | "connecting" | "open" | "offline"; quotes: Record<string, Quote>; ticks: Record<string, Tick[]>; errors: Record<string, string> };
 
 const noChange = () => () => {};
 
-/** Live-Kurse über /ws/quotes, mit automatischem Neuverbinden. */
-export function useQuotes(symbols: string[]): Feed {
+const MAX_TICKS = 1800;
+
+/** Höchstens ein Kurs je Sekunde, damit die Liste auch bei regem Handel klein bleibt. */
+function addTick(old: Feed["ticks"], symbol: string, { asOf, price }: Quote): Feed["ticks"] {
+  const list = old[symbol] ?? [];
+  const last = list[list.length - 1];
+  if (last && Date.parse(asOf) < Date.parse(last.time)) return old;
+  const kept = last && Date.parse(asOf) - Date.parse(last.time) < 1000 ? list.slice(0, -1) : list.slice(-MAX_TICKS);
+  return { ...old, [symbol]: [...kept, { time: asOf, price }] };
+}
+
+/**
+ * Live-Kurse über /ws/quotes, mit automatischem Neuverbinden.
+ * `simulated`: Symbol, das ohne Backend erfundene Live-Kurse bekommt (nur für die Beispielansicht).
+ */
+export function useQuotes(symbols: string[], simulated: string | null): Feed {
   const [status, setStatus] = useState<Feed["status"]>("connecting");
   const demo = useSyncExternalStore(noChange, () => apiBase() === null, () => false);
   const [quotes, setQuotes] = useState<Feed["quotes"]>({});
+  const [ticks, setTicks] = useState<Feed["ticks"]>({});
   const [errors, setErrors] = useState<Feed["errors"]>({});
   const socket = useRef<WebSocket | null>(null);
   const subscribed = useRef(new Set<string>());
@@ -139,6 +154,7 @@ export function useQuotes(symbols: string[]): Feed {
           setErrors((old) => ({ ...old, [message.symbol]: message.message }));
         } else if (message.type === "quote") {
           setQuotes((old) => ({ ...old, [message.symbol]: message }));
+          setTicks((old) => addTick(old, message.symbol, message));
           setErrors((old) => {
             if (!(message.symbol in old)) return old;
             const rest = { ...old };
@@ -162,5 +178,16 @@ export function useQuotes(symbols: string[]): Feed {
     };
   }, []);
 
-  return { status: demo ? "demo" : status, quotes, errors };
+  useEffect(() => {
+    if (!demo || !simulated) return;
+    const timer = setInterval(() => {
+      const quote = demoQuote(simulated);
+      if (!quote) return;
+      setQuotes({ [simulated]: quote });
+      setTicks((old) => addTick(old, simulated, quote));
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [demo, simulated]);
+
+  return { status: demo ? "demo" : status, quotes: demo && !simulated ? {} : quotes, ticks, errors };
 }

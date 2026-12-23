@@ -97,7 +97,7 @@ export function Insight({ symbol, bars }: { symbol: string; bars: Loaded<Bar[]> 
     <Panel state={bars}>
       {(data) => {
         const { close, sma50, sma200 } = data[data.length - 1];
-        if (sma50 === null || sma200 === null) return <p>Not enough price history for the 200-day average yet.</p>;
+        if (sma50 == null || sma200 == null) return <p>Not enough price history for the 200-day average yet.</p>;
         const above = Number(close > sma50) + Number(close > sma200);
         const place = (average: number) => `${number(Math.abs(close / average - 1) * 100, 1)}% ${close > average ? "above" : "below"}`;
         return (

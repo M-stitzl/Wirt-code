@@ -16,6 +16,7 @@ arbeitest. Änderungen an `contracts/` vorher mit allen absprechen.
 - `GET /api/profile/{symbol}`
 - `GET /api/indices` (Kursleiste)
 - `GET /api/bars/{symbol}?interval=1d&range=1y`
+- `GET /api/intraday/{symbol}?range=1d` (Kurse innerhalb des Tages: 1h, 1d, 5d, 1mo)
 - `GET /api/compare?symbols=AAPL,MSFT&range=1y` (COMP)
 - `GET /api/portfolio?positions=AAPL:10,MSFT:5&range=1y` (PORT)
 - `GET /api/valuation/{symbol}?growth=0.08&discountRate=0.09` (VAL)

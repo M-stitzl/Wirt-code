@@ -1,4 +1,6 @@
 import json
+import re
+from pathlib import Path
 
 import httpx
 import pytest
@@ -62,6 +64,15 @@ def test_profiles_are_separate():
     fake = FakeSupabase()
     client(fake).put("/api/preferences", json=GOOD)
     assert client(fake, "stefan").get("/api/preferences").json()["data"] is None
+
+
+def test_every_range_of_the_page_can_be_saved():
+    source = (Path(__file__).parents[2] / "web/lib/types.ts").read_text(encoding="utf-8")
+    ranges = re.findall(r'"(\w+)"', source.split("export type Range =")[1].split(";")[0])
+    assert "1y" in ranges
+    api = client(FakeSupabase())
+    for name in ranges:
+        assert api.put("/api/preferences", json=GOOD | {"range": name}).status_code == 200
 
 
 def test_duplicates_are_removed():

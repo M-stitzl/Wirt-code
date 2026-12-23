@@ -12,6 +12,7 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 | Suche | `GET /api/search` | `q` |
 | DES | `GET /api/profile/{symbol}` | |
 | GP | `GET /api/bars/{symbol}` | `interval` 1d, 1wk · `range` 1mo, 3mo, 6mo, 1y, 2y, 5y |
+| GP | `GET /api/intraday/{symbol}` | `range` 1h (1 Min.), 1d (5 Min.), 5d (15 Min.), 1mo (1 Std.) |
 | COMP | `GET /api/compare` | `symbols` 1-6, mit Komma getrennt · `range` wie GP · `benchmark` true, false |
 | PORT | `GET /api/portfolio` | `positions` 1-20 als `AAPL:10,BTC/USD:0.5` (Stückzahl mit Punkt) · `range` wie GP |
 | VAL | `GET /api/valuation/{symbol}` | `growth` · `fcfMargin` · `discountRate` · `terminalGrowth` · `netDebt` · `peers` bis 8, mit Komma |
@@ -33,6 +34,8 @@ Abschlusszahlen und Meldungen der SEC sind echt. `bars.AAPL.json` und die Zeitre
 - FA: `knownAsOf` ist der Stichtag aus `asOf`, ohne Angabe `null`. Unbekannte Parameter ergeben 422.
 - Kursleiste: immer dieselben fünf Einträge in fester Reihenfolge. Fällt einer aus, sind seine Werte
   `null`. Werte werden 60 Sekunden gecacht, öfter abfragen bringt nichts. `asOf` je Eintrag beachten.
+- GP, `intraday`: wie `bars`, aber `time` ist der Beginn der Kerze mit Uhrzeit in UTC und es gibt keine `sma`-Felder.
+  Bei Aktien zählen Handelstage, bei Krypto Stunden. Yahoo liefert das verzögert.
 - GP: Kurse sind um Splits und Dividenden bereinigt. Krypto als `BTC/USD`.
 - COMP: Alle Renditen sind Anteile (0.12 = 12 %) und enthalten Dividenden, auch beim Vergleichsindex
   `SPX`. Deshalb weicht er von der Kursleiste ab. `returns[i]` gehört zu `dates[i]`.

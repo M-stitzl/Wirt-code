@@ -16,6 +16,9 @@ yf.config.debug.hide_exceptions = False
 RANGE_DAYS = {"1mo": 31, "3mo": 92, "6mo": 183, "1y": 366, "2y": 731, "5y": 1827, "10y": 3653}
 # Vorlauf in Kalendertagen, damit der SMA 200 schon am linken Rand stimmt.
 WARMUP_DAYS = {"1d": 310, "1wk": 1450}
+# Kerzenlänge in Minuten und Kalendertage, die geladen werden. Genug für Wochenende und Feiertage.
+# Yahoo liefert 1-Minuten-Kerzen nur für 7 Tage, 5 bis 30 Minuten für 60 Tage.
+INTRADAY = {"1h": (1, 6), "1d": (5, 6), "5d": (15, 12), "1mo": (60, 31)}
 
 
 def load_history(symbol: str, interval: str, start: date) -> tuple[pd.DataFrame, datetime]:
@@ -63,6 +66,19 @@ class YahooClient:
 
         frame, moment = await self._cache.get(f"{symbol}:{interval}:{start}", 300, load)
         return frame, moment, first
+
+    async def intraday(self, symbol: str, span: str) -> tuple[pd.DataFrame, datetime]:
+        """Kerzen innerhalb des Tages, dazu der Zeitpunkt des letzten Kurses."""
+        minutes, days = INTRADAY[span]
+        start = datetime.now(UTC).date() - timedelta(days=days)
+
+        async def load() -> tuple[pd.DataFrame, datetime]:
+            frame, moment = await self._call(symbol, self._load, symbol, f"{minutes}m", start)
+            if frame is None or frame.empty:
+                raise MarketError(404, f"Keine Kurse innerhalb des Tages für {symbol} gefunden")
+            return frame, moment
+
+        return await self._cache.get(f"{symbol}:{minutes}m:{start}", 60, load)
 
     async def latest(self, ticker: str) -> tuple[pd.Series, float, datetime]:
         return await self._cache.get(
