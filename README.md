@@ -31,4 +31,10 @@ In `.env` eintragen: `TERMINAL_PROFILE` (dein Name, z. B. `stefan`), `SUPABASE_U
 `SUPABASE_SECRET_KEY` aus dem Supabase-Dashboard unter Project Settings > API Keys. Danach neu
 starten. Der Secret Key öffnet die ganze Datenbank: nie einchecken oder weitergeben.
 
+## Papierdepot (freiwillig)
+
+Mit denselben Supabase-Angaben hält das Terminal jede Woche die Ranglisten aus `IDEA` fest und zeigt später,
+was daraus wurde. Einmalig muss eine Person den Inhalt von
+`supabase/migrations/20261223120000_idea_snapshots.sql` im Supabase-Dashboard unter SQL Editor ausführen.
+
 Regeln und Aufbau: [CLAUDE.md](CLAUDE.md) · API-Antworten: [contracts/README.md](contracts/README.md)
