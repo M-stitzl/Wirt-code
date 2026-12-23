@@ -77,8 +77,8 @@ jobs:
           if code is None: os.system("ps -axo pid,ppid,pgid,stat,command | grep -E 'start.command|uvicorn|next' | grep -v grep")
           sys.exit(0 if code is not None else 1)
           P
-          python3 $T/fenster.py $N/start.command ctrl-c >$T/log 2>&1; r=$?; check "Strg+C räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'; grep -a ENDE $T/log
-          python3 $T/fenster.py $N/start.command close >$T/log 2>&1; r=$?; check "Fenster schließen räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log && down'
-          grep -a ENDE $T/log
+          python3 $T/fenster.py $N/start.command ctrl-c >$T/log-fenster 2>&1; r=$?; check "Strg+C räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log-fenster && down'; grep -a ENDE $T/log-fenster
+          python3 $T/fenster.py $N/start.command close >$T/log-fenster 2>&1; r=$?; check "Fenster schließen räumt auf" '[ $r = 0 ] && grep -q "Terminal läuft" $T/log-fenster && down'
+          grep -a ENDE $T/log-fenster
           sleep 1; check "keine Restprozesse" '! pgrep -fl "uvicorn main:app|next/dist"'
           exit $bad
